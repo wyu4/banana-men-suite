@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - "firmware/**"
+      - ".github/workflows/build_firmware.yml"
 
 jobs:
   build:
