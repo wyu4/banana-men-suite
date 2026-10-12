@@ -1,7 +1,17 @@
 {
-	"folders": [
-		{
-			"path": "firmware"
-		}
-	]
+  "folders": [
+    {
+      "path": "firmware"
+    },
+    {
+      "path": "client"
+    },
+    {
+      "path": ".",
+      "name": "root"
+    }
+  ],
+  "settings": {
+    "platformio-ide.activateProjectOnTextEditorChange": true
+  }
 }
