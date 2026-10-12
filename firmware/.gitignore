@@ -4,3 +4,4 @@
 .vscode/launch.json
 .vscode/ipch
 include/Credentials.h
+include/BuildMetadata.h
