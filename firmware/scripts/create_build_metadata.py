@@ -39,10 +39,10 @@ if which("git") is not None:
   current_url = escape(run(["git", "config", "--get", "remote.origin.url"])).removesuffix(".git") + "/tree/" + commit_hash
 
   uncommitted_files = sorted(set(
-    run(["git", "diff", "--name-only", "HEAD"]).splitlines()
-    + run(["git", "ls-files", "--others", "--exclude-standard", "--full-name"]).splitlines()
+    run(["git", "diff", "--name-only", "HEAD", "--", "."]).splitlines()
+    + run(["git", "ls-files", "--others", "--exclude-standard", "--full-name", "--", "."]).splitlines()
   ))
-  uncommitted_init = ", ".join(f"\"{escape(f)}\"" for f in uncommitted_files) or "nullptr"
+  uncommitted_init = ",".join(f"\\\"{escape(f)}\\\"" for f in uncommitted_files) or ""
   
   git_fetched = True
 else:
@@ -76,9 +76,7 @@ namespace BuildMetadata {{
   constexpr char GIT_DATE[] = \"{commit_date}\";
   constexpr char GIT_MESSAGE[] = \"{commit_message}\";
   constexpr char GIT_TREE[] = \"{current_url}\";
-  constexpr const char* GIT_UNCOMMITTED[] = {{
-    {uncommitted_init}
-  }};
+  constexpr char GIT_UNCOMMITTED[] = \"[{uncommitted_init}]\";
   constexpr bool GIT_CHANGES_ARE_COMMITTED = {str(len(uncommitted_files) == 0).lower()};
   constexpr char BUILD_DATE[] = \"{build_date}\";
 }}

@@ -6,7 +6,6 @@ namespace Motor
   struct Controller
   {
     const uint8_t channel;
-    bool inverted;
 
     /**
      * Initializes the motor controller with custom frequency (hertz) and resolution (bits)
