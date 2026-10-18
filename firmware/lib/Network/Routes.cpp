@@ -47,37 +47,6 @@ bool handle_cors(httpd_req_t *req)
 
 namespace Handler
 {
-  static esp_err_t root_handler(httpd_req_t *req)
-  {
-    if (!handle_cors(req))
-      return ESP_OK;
-
-    httpd_resp_set_type(req, "text/html; charset=utf-8");
-    httpd_resp_send(req, Frontend::INDEX_HTML, HTTPD_RESP_USE_STRLEN);
-    return ESP_OK;
-  }
-
-  static esp_err_t root_css_handler(httpd_req_t *req)
-  {
-    if (!handle_cors(req))
-      return ESP_OK;
-
-    Serial.println("Root CSS requested.");
-    httpd_resp_set_type(req, "text/css; charset=utf-8");
-    httpd_resp_send(req, Frontend::INDEX_CSS, HTTPD_RESP_USE_STRLEN);
-    return ESP_OK;
-  }
-
-  static esp_err_t root_js_handler(httpd_req_t *req)
-  {
-    if (!handle_cors(req))
-      return ESP_OK;
-
-    httpd_resp_set_type(req, "text/js; charset=utf-8");
-    httpd_resp_send(req, Frontend::INDEX_JS, HTTPD_RESP_USE_STRLEN);
-    return ESP_OK;
-  }
-
   static esp_err_t root_metadata_handler(httpd_req_t *req)
   {
     if (!handle_cors(req))
@@ -233,24 +202,7 @@ namespace Handler
 //     .user_ctx  = NULL               // Additional user data for context
 // };
 
-static const httpd_uri_t uris[] = {
-    {.uri = "/",
-     .method = HTTP_GET,
-     .handler = Handler::root_handler,
-     .user_ctx = NULL},
-    {.uri = "/index.css",
-     .method = HTTP_GET,
-     .handler = Handler::root_css_handler,
-     .user_ctx = NULL},
-    {.uri = "/index.js",
-     .method = HTTP_GET,
-     .handler = Handler::root_js_handler,
-     .user_ctx = NULL},
-    {.uri = "/metadata",
-     .method = HTTP_GET,
-     .handler = Handler::root_metadata_handler,
-     .user_ctx = NULL},
-};
+static httpd_uri_t uris[Frontend::COUNT];
 
 static const httpd_uri_t camera_stream_uri = {.uri = "/",
                                               .method = HTTP_GET,
@@ -259,6 +211,31 @@ static const httpd_uri_t camera_stream_uri = {.uri = "/",
 
 int Routes::registerAll(httpd_handle_t *server_handle, httpd_handle_t *stream_handle)
 {
+  if (Frontend::COUNT <= 0) {
+    Serial.println("WARNING - There are no frontend files to serve. This is usually because \"npm\" wasn't registered when building ./frontend/**.");
+  }
+  for (size_t i = 0; i < Frontend::COUNT; i++)
+  {
+    const Frontend::SourceFile &file = Frontend::FILES[i];
+
+    uris[i] = {
+        .uri = file.path,
+        .method = HTTP_GET,
+        .handler = [](httpd_req_t *req) -> esp_err_t
+        {
+          if (!handle_cors(req))
+            return ESP_OK;
+
+          const Frontend::SourceFile *file = static_cast<const Frontend::SourceFile *>(req->user_ctx);
+          httpd_resp_set_type(req, file->content_type);
+          httpd_resp_send(req, file->source, HTTPD_RESP_USE_STRLEN);
+          return ESP_OK;
+        },
+        .user_ctx = const_cast<Frontend::SourceFile *>(&file)};
+    
+    Serial.printf("Created URI for [%s] (%s)\n", file.path, file.content_type);
+  }
+
   for (const httpd_uri_t &uri : uris)
   {
     if (httpd_register_uri_handler(*server_handle, &uri) != ESP_OK)
@@ -269,6 +246,7 @@ int Routes::registerAll(httpd_handle_t *server_handle, httpd_handle_t *stream_ha
     }
     Serial.printf("Set up server URI %s\n", uri.uri);
   }
+
   if (httpd_register_uri_handler(*stream_handle, &camera_stream_uri) != ESP_OK)
   {
     Serial.print(F("Could not register stream URI "));

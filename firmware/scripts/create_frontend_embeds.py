@@ -1,69 +1,139 @@
 # pyright: reportUndefinedVariable=false
 import inspect
 import os
+from pathlib import Path
+from shutil import which
+import subprocess
 
 # Get environment paths
 Import("env")
 include_dir = os.path.join(env.subst("$PROJECT_DIR"), "include")
 frontend_dir = os.path.join(env.subst("$PROJECT_DIR"), "frontend")
-index_html = os.path.join(frontend_dir, "index.html")
-index_css = os.path.join(frontend_dir, "index.css")
-index_js = os.path.join(frontend_dir, "index.js")
+build_dir = os.path.join(frontend_dir, "artifacts")
+index_html = os.path.join(build_dir, "index.html")
+index_css = os.path.join(build_dir, "index.css")
+index_js = os.path.join(build_dir, "index.js")
 artifact = os.path.join(include_dir, "Frontend.h")
 script_name = os.path.relpath(inspect.getframeinfo(inspect.currentframe()).filename, env.subst("$PROJECT_DIR"))
 
-def escape(s: str):
-  return s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+CONTENT_TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+}
 
-# Get source code
-index_html_content = ""
-index_css_content = ""
-index_js_content = ""
-if not os.path.isfile(index_html):
-  print(f"Could not find {index_html}")
-  exit(1)
-  
-if not os.path.isfile(index_css):
-  print(f"Could not find {index_css}")
-  exit(1)
-  
-if not os.path.isfile(index_js):
-  print(f"Could not find {index_js}")
-  exit(1)
-
-
-print(f"Reading {index_html}")
-with open(index_html, "r", encoding="utf-8") as f:
-  index_html_content = escape(f.read());
-  
-print(f"Reading {index_css}")
-with open(index_css, "r", encoding="utf-8") as f:
-  index_css_content = escape(f.read());
-
-print(f"Reading {index_js}")
-with open(index_js, "r", encoding="utf-8") as f:
-  index_js_content = escape(f.read());
-
-# Code template
-content = f"""
-// This file is auto-maintained by '{script_name}' prior to each compilation.
+TOP = f"""
+// This file is auto-maintained by 'scripts/create_frontend_embeds.py' prior to each compilation.
 // Please do not touch this file.
 
+#pragma once 
+""".strip()
+
+NAMESPACE = """
+namespace Frontend
+""".strip()
+
+STRUCT = f"""
+  struct SourceFile {{
+    const char* path;
+    const char* source;
+    const char* content_type;
+  }};
+"""
+
+FILE_VAR = "const SourceFile FILES[]"
+COUNT_VAR = "const size_t COUNT"
+
+default_content = f"""
+{TOP}
+
+// NPM could not build the frontend code.
+
+{NAMESPACE} {{
+{STRUCT}
+
+  {FILE_VAR} = {{ nullptr }};
+  
+  {COUNT_VAR} = 0;
+}}
+"""
+
+def content_type(p: Path):
+  return CONTENT_TYPES.get(p.suffix.lower(), "text/plain; charset=utf-8")
+
+def escape(s: str):
+  return str(s).replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("?", "\\?")
+
+def run(args: list[str]):
+    return subprocess.check_output(args=args, cwd=frontend_dir).decode("utf-8").strip()
+
+def main():
+  print("\n=====================")
+
+  if not which("npm"):
+    print("WARNING >> npm is not installed, could not update the frontend build.")
+    
+    try:
+      with open(artifact, 'x') as f:
+        f.write(default_content)
+    except FileExistsError:
+      print(f"\tExisting build file [{artifact}] was found. Not writing.")
+    return
+
+  # Build and get sources
+  print(run(["npm", "run", "build"]))
+
+  if not os.path.isdir(build_dir):
+    print("WARNING >> npm failed to build the frontend files.")
+    return
+
+  source_paths = [p for p in Path(build_dir).rglob("*") if p.is_file()]
+  source_code = []
+
+  for p in source_paths:
+    with open(file=os.path.join(build_dir, p), mode="r", encoding="utf-8") as f:
+      source = f.read()
+      source_code.append(source)
+      print(f"> Read {len(source)} bytes from {p}")
+      
+  print("> Creating embeded variables...")
+  embeded_variables = ""
+  embeded_structs = ""
+  for i in range(len(source_paths)):
+    str_path = escape(source_paths[i].relative_to(build_dir))
+    if str_path == "index.html":
+      str_path = ""
+      
+    if i > 0:
+      embeded_structs += ","
+      
+    path_name = f"PATH_{i}"
+    src_name = f"FILE_{i}"
+    type_name = f"T_{i}"
+    embeded_variables += f"\n  const char {path_name}[] = \"/{str_path}\";"
+    embeded_variables += f"\n  const char {src_name}[] = \"{escape(source_code[i])}\";"
+    embeded_variables += f"\n  const char {type_name}[] = \"{content_type(source_paths[i])}\";"
+    embeded_structs += f"{{.path={path_name},.source={src_name},.content_type={type_name}}}"
+
+  # Code template
+  content = f"""
+{TOP}
+
 // Estimated file sizes:
-// INDEX_HTML: {len(index_html_content) / 1000}kb
-// INDEX_CSS: {len(index_css_content) / 1000}kb
-// INDEX_JS: {len(index_js_content) / 1000}kb
 
-#pragma once
-
-namespace Frontend {{
-  constexpr char INDEX_HTML[] = \"{index_html_content}\";
-  constexpr char INDEX_CSS[] = \"{index_css_content}\";
-  constexpr char INDEX_JS[] = \"{index_js_content}\";
+{NAMESPACE} {{
+{STRUCT}
+    
+  {embeded_variables}
+    
+  {FILE_VAR} = {{{embeded_structs}}};
+  {COUNT_VAR} = {len(source_code)};
 }}
 """.strip()
 
-# Write to file
-with open(artifact, "w", encoding="utf-8") as f:
-  f.write(content)
-  print(f"Wrote frontend code to {artifact}")
+  with open(file=artifact, mode="w", encoding="utf-8") as f:
+    f.write(content)
+    
+  print("=====================\n")
+  
+main()

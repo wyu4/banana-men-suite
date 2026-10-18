@@ -4,6 +4,10 @@
       "path": "firmware",
     },
     {
+      "path": "firmware/frontend",
+      "name": "firmware-frontend",
+    },
+    {
       "path": "client",
     },
     {

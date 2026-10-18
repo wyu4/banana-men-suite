@@ -3,6 +3,10 @@
 #include <esp_camera.h>
 #include <esp_wifi.h>
 
+#define FPS_10 100
+#define FPS_30 34
+#define FPS_60 17
+
 namespace Constants
 {
   namespace MotorConstants
@@ -26,7 +30,7 @@ namespace Constants
     const uint16_t STREAM_PORT = 81;
     const size_t STREAM_SEND_CAPACITY = 32 * 1024;
     const size_t STREAM_HEADER_CAPACITY = 128;
-    const uint32_t STREAM_INTERVAL_MS = 100;
+    const uint32_t STREAM_INTERVAL_MS = FPS_30;
     const bool STREAM_NAGLE_ALGORITHM_DISABLED = true;
     const uint16_t STREAM_SEND_TIMEOUT_S = 5; // tolerate brief Wi-Fi stalls mid-stream
     const uint16_t STREAM_RECV_TIMEOUT_S = 5;
@@ -34,7 +38,7 @@ namespace Constants
     const bool EVICT_STALE = true;
     const bool SSID_HIDDEN = false;
     const char *const ALLOWED_ORIGINS[] = {
-        "http://127.0.0.1:5500"};
+        "http://10.0.0.2", "http://127.0.0.1:5500", "http://localhost:5173"};
   };
 
   namespace CameraConstants
