@@ -95,6 +95,7 @@ httpd_config_t create_server_config()
   httpd_config_t config = HTTPD_DEFAULT_CONFIG();
   config.stack_size = NetworkConstants::STACK_SIZE;
   config.server_port = NetworkConstants::SERVER_PORT;
+  
   return config;
 }
 

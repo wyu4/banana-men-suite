@@ -45,7 +45,7 @@ async function fetch_metadata() {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), HEARTBEAT_TIMEOUT_MS);
   try {
-    const response = await fetch("/metadata", {
+    const response = await fetch("http://10.0.0.2/metadata", {
       cache: "no-store",
       signal: controller.signal,
     });
@@ -61,7 +61,8 @@ async function heartbeat() {
     setMemoryStatus(metadata.freePSRAM ?? 0, metadata.totalPSRAM ?? null);
     if (!connected) {
       connected = true;
-      streamUrl = `${location.protocol}//${location.hostname}:${metadata.streamPort}/`;
+      // streamUrl = `${location.protocol}//${location.hostname}:${metadata.streamPort}/`;
+      streamUrl = "http://10.0.0.2:81"
       startStream();
     }
   } catch {

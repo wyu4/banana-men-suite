@@ -5,15 +5,53 @@
 #include "Frontend.h"
 #include "BuildMetadata.h"
 #include <lwip/sockets.h>
+#include <HTTP_Method.h>
 
 #define PART_BOUNDARY "123456789000000000000987654321"
 
 using namespace Constants;
 
+bool handle_cors(httpd_req_t *req)
+{
+  char request_origin[64] = {0};
+
+  const esp_err_t res = httpd_req_get_hdr_value_str(req, "Origin", request_origin, sizeof(request_origin));
+  if (res == ESP_ERR_NOT_FOUND)
+  {
+    return true;
+  }
+  if (res != ESP_OK)
+  {
+    Serial.printf("API access rejected due to inability to read origin (%s).\n", esp_err_to_name(res));
+    httpd_resp_send_500(req);
+    return false;
+  }
+
+  for (const char *origin : NetworkConstants::ALLOWED_ORIGINS)
+  {
+    if (strcmp(request_origin, origin) != 0)
+      continue;
+
+    httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", origin);
+    httpd_resp_set_hdr(req, "Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+    httpd_resp_set_hdr(req, "Access-Control-Allow-Headers", "Content-Type");
+    // Serial.printf("API access granted to [%s].\n", request_origin);
+
+    return true;
+  }
+
+  Serial.printf("API access rejected for [%s].\n", request_origin);
+  httpd_resp_send_err(req, HTTPD_403_FORBIDDEN, "Your origin was rejected by CORS policy.");
+  return false;
+}
+
 namespace Handler
 {
   static esp_err_t root_handler(httpd_req_t *req)
   {
+    if (!handle_cors(req))
+      return ESP_OK;
+
     httpd_resp_set_type(req, "text/html; charset=utf-8");
     httpd_resp_send(req, Frontend::INDEX_HTML, HTTPD_RESP_USE_STRLEN);
     return ESP_OK;
@@ -21,6 +59,10 @@ namespace Handler
 
   static esp_err_t root_css_handler(httpd_req_t *req)
   {
+    if (!handle_cors(req))
+      return ESP_OK;
+
+    Serial.println("Root CSS requested.");
     httpd_resp_set_type(req, "text/css; charset=utf-8");
     httpd_resp_send(req, Frontend::INDEX_CSS, HTTPD_RESP_USE_STRLEN);
     return ESP_OK;
@@ -28,6 +70,9 @@ namespace Handler
 
   static esp_err_t root_js_handler(httpd_req_t *req)
   {
+    if (!handle_cors(req))
+      return ESP_OK;
+
     httpd_resp_set_type(req, "text/js; charset=utf-8");
     httpd_resp_send(req, Frontend::INDEX_JS, HTTPD_RESP_USE_STRLEN);
     return ESP_OK;
@@ -35,6 +80,9 @@ namespace Handler
 
   static esp_err_t root_metadata_handler(httpd_req_t *req)
   {
+    if (!handle_cors(req))
+      return ESP_OK;
+
     uint32_t send_start_ms = millis();
     char build[1024];
     snprintf(build, sizeof(build),
@@ -72,6 +120,9 @@ namespace Handler
 
   static esp_err_t camera_handler(httpd_req_t *req)
   {
+    if (!handle_cors(req))
+      return ESP_OK;
+
     Serial.println("Started camera stream.");
     const char *STREAM_CONTENT_TYPE = "multipart/x-mixed-replace;boundary=" PART_BOUNDARY;
     const char *STREAM_PART = "\r\n--" PART_BOUNDARY "\r\nContent-Type: image/jpeg\r\nContent-Length: %u\r\n\r\n";
@@ -101,7 +152,7 @@ namespace Handler
     while (true)
     {
       TickType_t frame_start = xTaskGetTickCount();
-      
+
       // unsigned long borrow_start = micros();
       borrowed_frame = Sensor::Camera::borrow_frame_buffer();
       // Serial.printf("Took %u μs to borrow frame.\n", micros() - borrow_start);

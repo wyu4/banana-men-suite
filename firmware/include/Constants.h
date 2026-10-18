@@ -33,6 +33,8 @@ namespace Constants
     const uint32_t SLOW_SEND_THRESHOLD_MS = 200; // log stream frames that take longer than this to send
     const bool EVICT_STALE = true;
     const bool SSID_HIDDEN = false;
+    const char *const ALLOWED_ORIGINS[] = {
+        "http://127.0.0.1:5500"};
   };
 
   namespace CameraConstants
