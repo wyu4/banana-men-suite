@@ -66,22 +66,30 @@ def escape(s: str):
 
 def run(args: list[str]):
     return subprocess.check_output(args=args, cwd=frontend_dir).decode("utf-8").strip()
+  
+def write_default():
+  try:
+    with open(artifact, 'x') as f:
+      f.write(default_content)
+  except FileExistsError:
+    print(f"\tExisting build file [{artifact}] was found. Not writing.")
 
 def main():
   print("\n=====================")
 
   if not which("npm"):
     print("WARNING >> npm is not installed, could not update the frontend build.")
-    
-    try:
-      with open(artifact, 'x') as f:
-        f.write(default_content)
-    except FileExistsError:
-      print(f"\tExisting build file [{artifact}] was found. Not writing.")
+    write_default()
     return
 
   # Build and get sources
-  print(run(["npm", "run", "build"]))
+  try:
+    print(run(["npm", "install"]))
+    print(run(["npm", "run", "build"]))
+  except subprocess.CalledProcessError as e:
+    print("WARNING >> npm failed to install or build source code: ", e)
+    write_default()
+    return
 
   if not os.path.isdir(build_dir):
     print("WARNING >> npm failed to build the frontend files.")
