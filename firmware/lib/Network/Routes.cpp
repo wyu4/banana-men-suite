@@ -92,7 +92,14 @@ namespace Handler
                           temperatureRead(),
                           build);
     httpd_resp_set_type(req, "application/json");
+
+    const unsigned long send_start = millis();
     httpd_resp_send(req, body, length);
+    const unsigned long send_duration = millis() - send_start;
+    if (send_duration >= NetworkConstants::SLOW_SEND_THRESHOLD_MS)
+    {
+      Serial.printf("Metadata took longer than expected to send: %u ms at %d dBm\n", send_duration, get_signal_strength());
+    }
 
     uint32_t send_duration_ms = millis() - send_start_ms;
     if (send_duration_ms > NetworkConstants::SLOW_SEND_THRESHOLD_MS)
@@ -241,6 +248,8 @@ int Routes::registerAll(httpd_handle_t *server_handle, httpd_handle_t *stream_ha
             return ESP_OK;
 
           const Frontend::SourceFile *file = static_cast<const Frontend::SourceFile *>(req->user_ctx);
+
+          Serial.printf("File [%s] requested.\n", file->path);
           httpd_resp_set_type(req, file->content_type);
 
           const unsigned long send_start = millis();

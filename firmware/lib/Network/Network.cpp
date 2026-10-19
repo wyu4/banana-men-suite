@@ -20,15 +20,15 @@ void stringify_mac(char *buffer, uint8_t *mac)
 int launchWiFi(void (*on_disconnect)())
 {
   size_t password_len = strlen(Credentials::PASSWORD);
-  if (0 < password_len && password_len < 8)
+  if (password_len < 8 || password_len > 63)
   {
-    Serial.println(F("Could not initiate WiFi: Password must be between 0-8 characters long."));
+    Serial.println(F("Could not initiate WiFi: Password must be 8-63 characters long."));
     return 1;
   }
 
-  Serial.print(F("Starting Wifi with SSID "));
+  Serial.print(F("Starting Wifi with SSID \""));
   Serial.print(Credentials::SSID);
-  Serial.print(F(" and password "));
+  Serial.print(F("\" and password "));
   char hidden_password[password_len + 1];
   for (int i = 0; i < password_len; i++)
   {
