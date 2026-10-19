@@ -61,7 +61,7 @@ default_content = f"""
 def content_type(p: Path):
   return CONTENT_TYPES.get(p.suffix.lower(), "text/plain; charset=utf-8")
 
-def escape(s: str):
+def escape(s):
   return str(s).replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("?", "\\?")
 
 def run(args: list[str]):
@@ -77,14 +77,16 @@ def write_default():
 def main():
   print("\n=====================")
 
+  print("Verifying npm...")
   if not which("npm"):
     print("WARNING >> npm is not installed, could not update the frontend build.")
     write_default()
     return
 
   # Build and get sources
+  print("Building...")
   try:
-    print(run(["npm", "install"]))
+    # print(run(["npm", "install"]))
     print(run(["npm", "run", "build"]))
   except subprocess.CalledProcessError as e:
     print("WARNING >> npm failed to install or build source code: ", e)
@@ -95,6 +97,7 @@ def main():
     print("WARNING >> npm failed to build the frontend files.")
     return
 
+  print("Reading build files...")
   source_paths = [p for p in Path(build_dir).rglob("*") if p.is_file()]
   source_code = []
 
@@ -107,6 +110,7 @@ def main():
   print("> Creating embeded variables...")
   embeded_variables = ""
   embeded_structs = ""
+  file_sizes = "/* Content sizes:\n"
   for i in range(len(source_paths)):
     str_path = escape(source_paths[i].relative_to(build_dir))
     if str_path == "index.html":
@@ -122,13 +126,15 @@ def main():
     embeded_variables += f"\n  const char {src_name}[] = \"{escape(source_code[i])}\";"
     embeded_variables += f"\n  const char {type_name}[] = \"{content_type(source_paths[i])}\";"
     embeded_structs += f"{{.path={path_name},.source={src_name},.content_type={type_name}}}"
+    file_sizes += f"* [/{str_path}]: {(len(source_code[i]) / 1000):.2f} kb\n"
+    
+  file_sizes += "*/\n"
 
   # Code template
   content = f"""
 {TOP}
 
-// Estimated file sizes:
-
+{file_sizes}
 {NAMESPACE} {{
 {STRUCT}
     
@@ -141,6 +147,7 @@ def main():
 
   with open(file=artifact, mode="w", encoding="utf-8") as f:
     f.write(content)
+    print(f"Wrote to {artifact}")
     
   print("=====================\n")
   

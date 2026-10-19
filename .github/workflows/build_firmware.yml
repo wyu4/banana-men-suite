@@ -36,6 +36,10 @@ jobs:
           node-version: "22"
           cache: npm
           cache-dependency-path: firmware/frontend/package-lock.json
+      - name: Install Frontend Dependencies
+        working-directory: firmware/frontend
+        run: npm install
+
       - name: Install PlatformIO Core
         run: pip install --upgrade platformio
 
