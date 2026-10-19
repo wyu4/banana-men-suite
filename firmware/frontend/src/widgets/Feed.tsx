@@ -125,10 +125,10 @@ const FeedWidget = forwardRef<
   return (
     <div
       ref={(n) => bindRefAndForwardRef(n, fr, containerRef)}
-      className="relative flex flex-col bg-card rounded-xl p-5 gap-5 justify-center items-center w-[30rem] overflow-clip"
+      className="relative flex flex-col bg-card rounded-xl p-5 gap-5 justify-between items-center w-[30rem] min-h-[15rem] overflow-clip"
     >
       <img
-        className="relative w-full"
+        className="relative w-full rounded-xl"
         draggable={false}
         src={streamSrc}
         onError={() => console.warn("Feed error!")}
