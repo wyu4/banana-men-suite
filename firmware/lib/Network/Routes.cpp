@@ -53,7 +53,7 @@ namespace Handler
       return ESP_OK;
 
     uint32_t send_start_ms = millis();
-    char build[1024];
+    char build[2048];
     snprintf(build, sizeof(build),
              "{\"git_branch\":\"%s\",\"git_hash\":\"%s\",\"git_author\":\"%s\",\"git_date\":\"%s\",\"git_message\":\"%s\",\"git_tree\":\"%s\",\"git_changes_are_committed\":%s,\"build_date\":\"%s\",\"changed_files\":%s}",
              BuildMetadata::GIT_BRANCH,
@@ -66,7 +66,7 @@ namespace Handler
              BuildMetadata::BUILD_DATE,
              BuildMetadata::GIT_UNCOMMITTED);
 
-    char body[1536];
+    char body[4096];
     int length = snprintf(body, sizeof(body),
                           "{\"serverPort\":%u,\"streamPort\":%u,\"streamIntervalMs\":%u,\"freePSRAM\":%u,\"totalPSRAM\":%u,\"temperatureCelsius\":%.2f,\"build\":%s}",
                           NetworkConstants::SERVER_PORT,
@@ -202,7 +202,7 @@ namespace Handler
 //     .user_ctx  = NULL               // Additional user data for context
 // };
 
-static httpd_uri_t uris[Frontend::COUNT];
+static httpd_uri_t uris[Frontend::COUNT + 1];
 
 static const httpd_uri_t camera_stream_uri = {.uri = "/",
                                               .method = HTTP_GET,
@@ -211,14 +211,22 @@ static const httpd_uri_t camera_stream_uri = {.uri = "/",
 
 int Routes::registerAll(httpd_handle_t *server_handle, httpd_handle_t *stream_handle)
 {
-  if (Frontend::COUNT <= 0) {
+  if (Frontend::COUNT <= 0)
+  {
     Serial.println("WARNING - There are no frontend files to serve. This is usually because \"npm\" wasn't registered when building ./frontend/**.");
   }
+
+  uris[0] = {
+      .uri = "/metadata",
+      .method = HTTP_GET,
+      .handler = Handler::root_metadata_handler,
+      .user_ctx = NULL};
+
   for (size_t i = 0; i < Frontend::COUNT; i++)
   {
     const Frontend::SourceFile &file = Frontend::FILES[i];
 
-    uris[i] = {
+    uris[i + 1] = {
         .uri = file.path,
         .method = HTTP_GET,
         .handler = [](httpd_req_t *req) -> esp_err_t
@@ -232,7 +240,7 @@ int Routes::registerAll(httpd_handle_t *server_handle, httpd_handle_t *stream_ha
           return ESP_OK;
         },
         .user_ctx = const_cast<Frontend::SourceFile *>(&file)};
-    
+
     Serial.printf("Created URI for [%s] (%s)\n", file.path, file.content_type);
   }
 

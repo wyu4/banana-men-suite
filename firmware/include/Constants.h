@@ -20,7 +20,7 @@ namespace Constants
   namespace NetworkConstants
   {
     const wifi_bandwidth_t BANDWIDTH = WIFI_BW_HT20;
-    const size_t STACK_SIZE = 4096 * 2;
+    const size_t STACK_SIZE = 4096 * 3;
     const int WIFI_CHANNEL = 6;
     const int MAX_CLIENTS = 1;
     const uint8_t LOCAL_IP[] = {10, 0, 0, 2};
