@@ -11,6 +11,21 @@
 
 using namespace Constants;
 
+int get_signal_strength()
+{
+  wifi_sta_list_t sta_list;
+  esp_wifi_ap_get_sta_list(&sta_list);
+
+  int8_t strength = 0;
+
+  if (sta_list.num > 0)
+  {
+    strength = sta_list.sta[0].rssi;
+  }
+
+  return strength;
+}
+
 bool handle_cors(httpd_req_t *req)
 {
   char request_origin[64] = {0};
@@ -157,21 +172,12 @@ namespace Handler
         uint32_t send_duration_ms = millis() - send_start_ms;
         if (send_duration_ms > NetworkConstants::SLOW_SEND_THRESHOLD_MS)
         {
-          wifi_sta_list_t sta_list;
-          esp_wifi_ap_get_sta_list(&sta_list);
-
-          int8_t strength = 0;
-
-          if (sta_list.num > 0)
-          {
-            strength = sta_list.sta[0].rssi;
-          }
 
           Serial.printf("Camera stream took longer than expected to send: %u ms for %u byte frame (%s) at %d dBm\n",
                         (unsigned)send_duration_ms,
                         (unsigned)required_space,
                         esp_err_to_name(response),
-                        strength);
+                        get_signal_strength());
         }
       }
 
@@ -236,7 +242,15 @@ int Routes::registerAll(httpd_handle_t *server_handle, httpd_handle_t *stream_ha
 
           const Frontend::SourceFile *file = static_cast<const Frontend::SourceFile *>(req->user_ctx);
           httpd_resp_set_type(req, file->content_type);
+
+          const unsigned long send_start = millis();
           httpd_resp_send(req, file->source, HTTPD_RESP_USE_STRLEN);
+          const unsigned long send_duration = millis() - send_start;
+          if (send_duration >= NetworkConstants::SLOW_SEND_THRESHOLD_MS)
+          {
+            Serial.printf("File [%s] took longer than expected to send: %u ms at %d dBm\n", file->path, send_duration, get_signal_strength());
+          }
+
           return ESP_OK;
         },
         .user_ctx = const_cast<Frontend::SourceFile *>(&file)};

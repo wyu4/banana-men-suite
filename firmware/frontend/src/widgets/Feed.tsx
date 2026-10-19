@@ -2,7 +2,8 @@ import { forwardRef, useEffect, useRef, useState } from "react";
 import { bindRefAndForwardRef } from "../utils/ref-helpers";
 import { createCameraUrl } from "../utils/api-helpers";
 
-const REFRESH_INT_MS = 2000;
+const REFRESH_INT_MS = 5000;
+const TIMEOUT_INT_MS = 2000;
 
 const FeedWidget = forwardRef<
   HTMLDivElement,
@@ -45,7 +46,7 @@ const FeedWidget = forwardRef<
 
     const resetWatchdog = () => {
       if (watchdogId) clearTimeout(watchdogId);
-      watchdogId = setTimeout(connect, REFRESH_INT_MS);
+      watchdogId = setTimeout(connect, TIMEOUT_INT_MS);
     };
 
     const onStall = () => {
@@ -120,10 +121,6 @@ const FeedWidget = forwardRef<
   //   if (streamSrc) return;
   //   setStatusState("stream unavailable");
   // }, [streamSrc]);
-
-  useEffect(() => {
-    if (statusState === "connected") return;
-  }, [statusState]);
 
   return (
     <div
