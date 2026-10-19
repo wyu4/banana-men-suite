@@ -6,8 +6,6 @@ const BoardWidget = forwardRef<
     metadata?: BoardMetadata;
   }
 >(({ metadata }, fr) => {
-  const usedPSRAM = metadata ? metadata.totalPSRAM - metadata.freePSRAM : -1;
-
   return (
     <div
       ref={fr}
@@ -18,21 +16,34 @@ const BoardWidget = forwardRef<
       <Entry name="Stream Port" value={metadata ? `PORT ${metadata.streamPort}` : "..."} />
       <Line />
       <Entry
-        name="Board Temperature (Celcius)"
+        name="Board Temperature"
         value={metadata ? `${metadata.temperatureCelsius} C°` : "..."}
       />
       <Line />
       <Entry
         name="PSRAM Usage"
-        value={
-          metadata
-            ? `${usedPSRAM} / ${metadata.totalPSRAM} (${((usedPSRAM * 100) / metadata.totalPSRAM).toFixed(2)}%)`
-            : "..."
-        }
+        value={metadata ? formatUsage(metadata.freePSRAM, metadata.totalPSRAM) : "..."}
+      />
+      <Line />
+      <Entry
+        name="Heap Usage"
+        value={metadata ? formatUsage(metadata.freeHeap, metadata.totalHeap) : "..."}
+      />
+      <Line />
+      <Entry
+        name="Flash Usage"
+        value={metadata ? formatUsage(metadata.freeFlash, metadata.totalFlash) : "..."}
       />
     </div>
   );
 });
+
+const formatUsage = (free: number, total: number) => {
+  free = free / 1000;
+  total = total / 1000;
+  const used = total - free;
+  return `${used.toFixed(2)} / ${total.toFixed(2)} kb (${((used * 100) / total).toFixed(2)}%)`;
+};
 
 const Line = () => {
   return <div className="relative w-full bg-border h-[1px]" />;

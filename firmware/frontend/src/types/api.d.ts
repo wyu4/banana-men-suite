@@ -4,6 +4,10 @@ declare type BoardMetadata = {
   streamIntervalMs: number;
   freePSRAM: number;
   totalPSRAM: number;
+  freeHeap: number;
+  totalHeap: number;
+  freeFlash: number;
+  totalFlash: number;
   temperatureCelsius: number;
   build: {
     git_branch: str;

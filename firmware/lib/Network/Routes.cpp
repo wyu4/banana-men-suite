@@ -6,6 +6,7 @@
 #include "BuildMetadata.h"
 #include <lwip/sockets.h>
 #include <HTTP_Method.h>
+#include <esp_ota_ops.h>
 
 #define PART_BOUNDARY "123456789000000000000987654321"
 
@@ -81,14 +82,21 @@ namespace Handler
              BuildMetadata::BUILD_DATE,
              BuildMetadata::GIT_UNCOMMITTED);
 
+    const uint32_t total_flash = esp_ota_get_running_partition()->size;
+    const uint32_t free_flash = total_flash - ESP.getSketchSize();
+
     char body[4096];
     int length = snprintf(body, sizeof(body),
-                          "{\"serverPort\":%u,\"streamPort\":%u,\"streamIntervalMs\":%u,\"freePSRAM\":%u,\"totalPSRAM\":%u,\"temperatureCelsius\":%.2f,\"build\":%s}",
+                          "{\"serverPort\":%u,\"streamPort\":%u,\"streamIntervalMs\":%u,\"freePSRAM\":%u,\"totalPSRAM\":%u,\"freeHeap\":%u,\"totalHeap\":%u,\"freeFlash\":%u,\"totalFlash\":%u,\"temperatureCelsius\":%.2f,\"build\":%s}",
                           NetworkConstants::SERVER_PORT,
                           NetworkConstants::STREAM_PORT,
                           (unsigned)NetworkConstants::STREAM_INTERVAL_MS,
                           ESP.getFreePsram(),
                           ESP.getPsramSize(),
+                          ESP.getFreeHeap(),
+                          ESP.getHeapSize(),
+                          free_flash,
+                          total_flash,
                           temperatureRead(),
                           build);
     httpd_resp_set_type(req, "application/json");
