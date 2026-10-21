@@ -8,7 +8,7 @@ using namespace Commands;
 CommandScheduler scheduler;
 
 Command cmd("Test Command", []() {}, []() {}, []()
-            { return false; }, []() {});
+            { return false; }, [](bool interrupted) {});
 
 void setup()
 {

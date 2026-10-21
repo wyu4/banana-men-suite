@@ -4,70 +4,63 @@
 using namespace Constants;
 using namespace Commands;
 
-constexpr size_t BYTE_CAPACITY = CommandConstants::SCHEDULE_CAPACITY * sizeof(Command *);
-
-CommandScheduler::CommandScheduler()
+void cleanup_command(Command *command, bool interrupted)
 {
+  if (!command || !command->scheduled)
+    return;
+
+  command->scheduled = false;
+  if (command->cleanup)
+    command->cleanup(interrupted);
 }
 
-int CommandScheduler::activate()
+void CommandScheduler::activate()
 {
-  if (this->buffer)
+  if (!this->useable)
   {
-    Serial.println("Command Scheduler's buffer was already activated.");
-    return 1;
+    Serial.println("Command Scheduler's activate() is uncallable.");
+    return;
   }
 
-  this->buffer = (Command **)malloc(BYTE_CAPACITY);
-
-  if (this->buffer == NULL)
-  {
-    Serial.printf("Could not allocate %zu bytes of heap space for Command Scheduler's buffer. %u bytes of heap is remaining.\n",
-                  BYTE_CAPACITY,
-                  ESP.getFreeHeap());
-    return 1;
-  }
-
-  memset(this->buffer, 0, BYTE_CAPACITY); // Cleaning the buffer
-  Serial.printf("Allocated %zu bytes of heap space for the Command Scheduler's buffer.\n", BYTE_CAPACITY);
-
-  return 0;
+  this->active = true;
 }
 
 void CommandScheduler::deactivate()
 {
-  if (!this->buffer)
+  if (!this->useable)
+  {
+    Serial.println("Command Scheduler's deactivate() is uncallable.");
+    return;
+  }
+
+  if (!this->active)
     return;
 
-  Command *buffer_copy[CommandConstants::SCHEDULE_CAPACITY];
-  memcpy(buffer_copy, this->buffer, BYTE_CAPACITY);
+  this->active = false;
 
-  free(this->buffer);
-  this->buffer = nullptr;
-
+  this->useable = false;
   for (size_t i = 0; i < CommandConstants::SCHEDULE_CAPACITY; i++)
   {
-    Command *cmd = buffer_copy[i];
-    if (cmd)
-    {
-      cmd->scheduled = false;
-      if (cmd->cleanup)
-        cmd->cleanup();
-    }
+    cleanup_command(this->buffer[i], true);
+    this->buffer[i] = nullptr;
   }
+  this->useable = true;
 }
 
 void CommandScheduler::schedule(Command *command)
 {
-  if (command->scheduled)
+  if (!this->useable)
   {
-    Serial.printf("Command \"%s\" is already scheduled.\n", command->alias);
+    Serial.println("Command Scheduler's schedule(...) is uncallable.");
     return;
   }
 
-  if (!this->buffer)
+  if (!command)
+    return;
+
+  if (command->scheduled)
   {
-    Serial.println("The Command Scheduler is currently deactivated.");
+    Serial.printf("Command \"%s\" is already scheduled.\n", command->alias);
     return;
   }
 
@@ -79,24 +72,35 @@ void CommandScheduler::schedule(Command *command)
     {
       this->buffer[i] = command;
       command->scheduled = true;
+      this->useable = false;
       if (command->initialize)
         command->initialize();
+      this->useable = true;
       Serial.printf("Scheduled command \"%s\" in position %zu.\n", command->alias, i);
-      return;
+      break;
     }
   }
 
-  Serial.printf("Could not schedule command \"%s\", no free position was found.\n", command->alias);
+  if (!command->scheduled)
+    Serial.printf("Could not schedule command \"%s\", no free position was found.\n", command->alias);
 }
 
 void CommandScheduler::unschedule(Command *command)
 {
-  if (!this->buffer || !command->scheduled)
+  if (!this->useable)
+  {
+    Serial.println("Command Scheduler's unschedule(...) is uncallable.");
+    return;
+  }
+
+  if (!command)
     return;
 
-  command->scheduled = false;
-  if (command->cleanup)
-    command->cleanup();
+  if (!command->scheduled)
+    return;
+
+  this->useable = false;
+  cleanup_command(command, true);
 
   // Iterate through buffer
   // If current address is same as *command, remove it from the buffer
@@ -108,15 +112,22 @@ void CommandScheduler::unschedule(Command *command)
       break;
     }
   }
+
+  this->useable = true;
 }
 
 void CommandScheduler::loop()
 {
-  if (!this->buffer)
+  if (!this->useable)
   {
-    Serial.println("Command Scheduler loop() was called while the buffer was not initialized.");
+    Serial.println("Command Scheduler's loop(...) is uncallable.");
     return;
   }
+
+  if (!this->active)
+    return;
+
+  this->useable = false;
 
   for (size_t i = 0; i < CommandConstants::SCHEDULE_CAPACITY; i++)
   {
@@ -130,6 +141,10 @@ void CommandScheduler::loop()
       cmd->execute();
 
     if (cmd->is_finished && cmd->is_finished())
-      this->unschedule(cmd);
+    {
+      cleanup_command(cmd, false);
+      this->buffer[i] = nullptr;
+    }
   }
+  this->useable = true;
 }
