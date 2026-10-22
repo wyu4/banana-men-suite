@@ -4,8 +4,8 @@
 
 namespace Drivetrain
 {
-  struct DifferentialDrive
+  struct TankDrivetrain
   {
-    DifferentialDrive(Motor::Controller leftController, Motor::Controller rightController);
+    TankDrivetrain(Motor::Controller leftController, Motor::Controller rightController);
   };
 }

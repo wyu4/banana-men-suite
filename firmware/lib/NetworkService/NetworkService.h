@@ -4,7 +4,7 @@
 #include <esp_http_server.h>
 #include <esp_wifi.h>
 
-namespace Network
+namespace NetworkService
 {
   int start(void (*on_disconnect)() = nullptr);
   void end();
