@@ -65,6 +65,17 @@ namespace Commands
     bool child_running = false; // True while commands[index] has been scheduled by this group
   };
 
+  struct ParallelCommandGroup : Command
+  {
+    ParallelCommandGroup(const char *alias, const cmd_group_t &commands);
+    ParallelCommandGroup(const cmd_group_t &commands);
+  private:
+    cmd_group_t commands = {};
+    size_t size = 0;
+    size_t commands_finished = 0;
+    bool children_scheduled = false;
+  };
+
   struct CommandScheduler
   {
     void schedule(Command *command);

@@ -83,7 +83,7 @@ void CommandScheduler::schedule(Command *command)
       if (command->initialize)
         command->initialize();
       this->useable = was_useable;
-      Serial.printf("Scheduled command \"%s\" in position %zu.\n", command->alias, i);
+      // Serial.printf("Scheduled command \"%s\" in position %zu.\n", command->alias, i);
       break;
     }
   }

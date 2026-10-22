@@ -12,7 +12,9 @@ CommandScheduler scheduler;
 PrintCommand cmd1("Hello World!");
 WaitCommand cmd2(1000);
 PrintCommand cmd3("Hello World again!");
-SequentialCommandGroup cmd({&cmd1, &cmd2, &cmd3});
+ParallelCommandGroup pcmd({&cmd1, &cmd2, &cmd3});
+PrintCommand cmd4("Parallel Command finished!");
+SequentialCommandGroup gcmd({&pcmd, &cmd4});
 
 void setup()
 {
@@ -21,7 +23,7 @@ void setup()
   Network::start();
   scheduler.activate();
 
-  scheduler.schedule(&cmd);
+  scheduler.schedule(&gcmd);
 }
 
 void loop()
