@@ -7,8 +7,12 @@ using namespace Commands;
 
 CommandScheduler scheduler;
 
-Command cmd("Test Command", []() {}, []() {}, []()
-            { return false; }, [](bool interrupted) {});
+// Command cmd("Test Command", []() {}, []() {}, []()
+//             { return false; }, [](bool interrupted) {});
+PrintCommand cmd1("Hello World!");
+WaitCommand cmd2(1000);
+PrintCommand cmd3("Hello World again!");
+SequentialCommandGroup cmd({&cmd1, &cmd2, &cmd3});
 
 void setup()
 {
@@ -23,5 +27,8 @@ void setup()
 void loop()
 {
   scheduler.loop();
-  delay(20);
+}
+
+void periodic()
+{
 }

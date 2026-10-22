@@ -39,30 +39,37 @@ void CommandScheduler::deactivate()
   this->active = false;
 
   this->useable = false;
+  this->clearing = true;
   for (size_t i = 0; i < CommandConstants::SCHEDULE_CAPACITY; i++)
   {
-    cleanup_command(this->buffer[i], true);
+    Command *cmd = this->buffer[i];
     this->buffer[i] = nullptr;
+    cleanup_command(cmd, true);
   }
+  this->clearing = false;
   this->useable = true;
 }
 
 void CommandScheduler::schedule(Command *command)
 {
-  if (!this->useable)
-  {
-    Serial.println("Command Scheduler's schedule(...) is uncallable.");
-    return;
-  }
-
   if (!command)
     return;
+
+  if (this->clearing)
+  {
+    Serial.printf("Could not schedule command \"%s\", scheduler is deactivating.\n", command->alias);
+    return;
+  }
 
   if (command->scheduled)
   {
     Serial.printf("Command \"%s\" is already scheduled.\n", command->alias);
     return;
   }
+
+  command->scheduler = this;
+
+  const bool was_useable = this->useable;
 
   // Iterate through buffer
   // Insert *command into the first empty space found
@@ -75,7 +82,7 @@ void CommandScheduler::schedule(Command *command)
       this->useable = false;
       if (command->initialize)
         command->initialize();
-      this->useable = true;
+      this->useable = was_useable;
       Serial.printf("Scheduled command \"%s\" in position %zu.\n", command->alias, i);
       break;
     }
@@ -87,20 +94,17 @@ void CommandScheduler::schedule(Command *command)
 
 void CommandScheduler::unschedule(Command *command)
 {
-  if (!this->useable)
-  {
-    Serial.println("Command Scheduler's unschedule(...) is uncallable.");
-    return;
-  }
+  // if (!this->useable)
+  // {
+  //   Serial.println("Command Scheduler's unschedule(...) is uncallable.");
+  //   return;
+  // }
 
   if (!command)
     return;
 
   if (!command->scheduled)
     return;
-
-  this->useable = false;
-  cleanup_command(command, true);
 
   // Iterate through buffer
   // If current address is same as *command, remove it from the buffer
@@ -113,7 +117,12 @@ void CommandScheduler::unschedule(Command *command)
     }
   }
 
-  this->useable = true;
+  // Remove before cleanup so cleanup can safely reschedule the command
+  const bool was_useable = this->useable;
+  this->useable = false;
+  cleanup_command(command, true);
+  command->scheduler = nullptr;
+  this->useable = was_useable;
 }
 
 void CommandScheduler::loop()
