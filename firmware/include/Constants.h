@@ -83,7 +83,7 @@ namespace Constants
 
   namespace CommandConstants
   {
-    constexpr size_t SCHEDULE_CAPACITY = 20;
+    constexpr size_t SCHEDULE_CAPACITY = 50;
     constexpr size_t GROUP_CAPACITY = 10; // Max number of commands in a command group
     const char DEFAULT_CMD_ALIAS[] = "Unnamed Command";
     const char DEFAULT_INSTANT_CMD_ALIAS[] = "Unnamed Instant Command";

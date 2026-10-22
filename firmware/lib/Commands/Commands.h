@@ -67,12 +67,15 @@ namespace Commands
 
   struct ParallelCommandGroup : Command
   {
+    ParallelCommandGroup(const char *alias, const cmd_group_t &commands, bool race);
     ParallelCommandGroup(const char *alias, const cmd_group_t &commands);
+    ParallelCommandGroup(const cmd_group_t &commands, bool race);
     ParallelCommandGroup(const cmd_group_t &commands);
   private:
     cmd_group_t commands = {};
     size_t size = 0;
     size_t commands_finished = 0;
+    const bool race = false;
     bool children_scheduled = false;
   };
 

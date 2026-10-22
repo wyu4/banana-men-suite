@@ -9,12 +9,11 @@ CommandScheduler scheduler;
 
 // Command cmd("Test Command", []() {}, []() {}, []()
 //             { return false; }, [](bool interrupted) {});
-PrintCommand cmd1("Hello World!");
-WaitCommand cmd2(1000);
-PrintCommand cmd3("Hello World again!");
-ParallelCommandGroup pcmd({&cmd1, &cmd2, &cmd3});
-PrintCommand cmd4("Parallel Command finished!");
-SequentialCommandGroup gcmd({&pcmd, &cmd4});
+// WaitCommand cmd1(1000);
+// WaitCommand cmd2(3000);
+// PrintCommand cmd("Hello World!");
+// ParallelCommandGroup pcmd({&cmd1, &cmd2}, true);
+// SequentialCommandGroup gcmd({&pcmd, &cmd});
 
 void setup()
 {
@@ -23,7 +22,7 @@ void setup()
   NetworkService::start();
   scheduler.activate();
 
-  scheduler.schedule(&gcmd);
+  // scheduler.schedule(&gcmd);
 }
 
 void loop()

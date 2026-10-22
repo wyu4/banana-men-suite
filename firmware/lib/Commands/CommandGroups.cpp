@@ -39,9 +39,10 @@ SequentialCommandGroup::SequentialCommandGroup(const cmd_group_t &commands) : Se
 
 ParallelCommandGroup::ParallelCommandGroup(
     const char *alias,
-    const cmd_group_t &commands) : Command(alias, [this]()
-                                           { this->commands_finished = 0; this->children_scheduled = false; }, [this]()
-                                           {
+    const cmd_group_t &commands,
+    bool race) : Command(alias, [this]()
+                         { this->commands_finished = 0; this->children_scheduled = false; }, [this]()
+                         {
                                             CommandScheduler *scheduler = this->scheduler;
                                             size_t finished = 0;
                                             for (size_t i = 0; i < this->size; i++)
@@ -55,10 +56,15 @@ ParallelCommandGroup::ParallelCommandGroup(
                                             }
                                             this->children_scheduled = true;
                                             this->commands_finished = finished; }, [this]()
-                                           { return this->commands_finished >= this->size; }, [this](bool interrupted)
-                                           {
+                         {
+                                            if (this->race) {
+                                              return this->commands_finished > 0 || this->size == 0;
+                                            } else {
+                                              return this->commands_finished >= this->size;
+                                            } }, [this](bool interrupted)
+                         {
                                             
-                                            if (interrupted && this->children_scheduled && this->commands_finished < this->size) {
+                                            if ((this->race || interrupted) && this->children_scheduled && this->commands_finished < this->size) {
                                               for (size_t i = 0; i < this->size; i++)
                                               {
                                                 Command *cmd = this->commands[i];
@@ -66,7 +72,8 @@ ParallelCommandGroup::ParallelCommandGroup(
                                               }
                                             }
                                             this->children_scheduled = false;
-                                            this->commands_finished = 0; })
+                                            this->commands_finished = 0; }),
+                 race(race)
 {
   while (this->size < CommandConstants::GROUP_CAPACITY && commands[this->size])
   {
@@ -75,4 +82,8 @@ ParallelCommandGroup::ParallelCommandGroup(
   }
 }
 
-ParallelCommandGroup::ParallelCommandGroup(const cmd_group_t &commands) : ParallelCommandGroup("Unnamed ParallelCommandGroup", commands) {}
+ParallelCommandGroup::ParallelCommandGroup(const char *alias, const cmd_group_t &commands) : ParallelCommandGroup(alias, commands, false) {}
+
+ParallelCommandGroup::ParallelCommandGroup(const cmd_group_t &commands, bool race) : ParallelCommandGroup("Unnamed ParallelCommandGroup", commands, race) {}
+
+ParallelCommandGroup::ParallelCommandGroup(const cmd_group_t &commands) : ParallelCommandGroup("Unnamed ParallelCommandGroup", commands, false) {}
