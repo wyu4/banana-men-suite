@@ -4,7 +4,8 @@
 #include "Constants.h"
 
 /**
- * The namespace that governs the main Command and CommandScheduler datatypes.
+ * The namespace that governs Commands and the Command Scheduler.
+ * Inspired by FRC's command-based programming framework.
  */
 namespace Commands
 {
@@ -15,6 +16,9 @@ namespace Commands
 
   struct CommandScheduler;
 
+  /**
+   * A base command that a CommandScheduler runs while it is scheduled.
+   */
   struct Command
   {
     Command(cmd_init_t init, cmd_exec_t exec, cmd_is_fini_t is_fini, cmd_clean_t clean);
@@ -35,24 +39,36 @@ namespace Commands
 
   using cmd_group_t = Command * [Constants::CommandConstants::GROUP_CAPACITY];
 
+  /**
+   * A command that runs its execute callback once and then finishes.
+   */
   struct InstantCommand : Command
   {
     InstantCommand(cmd_exec_t cmd_exec);
     InstantCommand(const char *alias, cmd_exec_t cmd_exec);
   };
 
+  /**
+   * An InstantCommand that prints a fixed or supplied statement to Serial.
+   */
   struct PrintCommand : InstantCommand
   {
     PrintCommand(const char *statement);
     PrintCommand(std::function<const char *()> statement_supplier);
   };
 
+  /**
+   * A command that finishes once the given number of milliseconds has passed since it was scheduled.
+   */
   struct WaitCommand : Command
   {
     WaitCommand(const unsigned long ms);
     unsigned long init_time;
   };
 
+  /**
+   * A command that runs its children one after another, finishing when the last child finishes.
+   */
   struct SequentialCommandGroup : Command
   {
     SequentialCommandGroup(const char *alias, const cmd_group_t &commands);
@@ -65,6 +81,9 @@ namespace Commands
     bool child_running = false; // True while commands[index] has been scheduled by this group
   };
 
+  /**
+   * A command that runs its children at once, finishing when all of them finish, or when any one finishes if `race` is set.
+   */
   struct ParallelCommandGroup : Command
   {
     ParallelCommandGroup(const char *alias, const cmd_group_t &commands, bool race);
@@ -79,6 +98,9 @@ namespace Commands
     bool children_scheduled = false;
   };
 
+  /**
+   * Manages the lifecycle and execution of commands.
+   */
   struct CommandScheduler
   {
     void schedule(Command *command);
