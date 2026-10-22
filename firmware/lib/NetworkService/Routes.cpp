@@ -5,7 +5,6 @@
 #include "Frontend.h"
 #include "BuildMetadata.h"
 #include <lwip/sockets.h>
-#include <HTTP_Method.h>
 #include <esp_ota_ops.h>
 
 #define PART_BOUNDARY "123456789000000000000987654321"

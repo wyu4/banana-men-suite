@@ -1,4 +1,4 @@
-#include "Network.h"
+#include "NetworkService.h"
 #include "Routes.h"
 #include "WiFi.h"
 #include "Credentials.h"
@@ -110,7 +110,7 @@ httpd_config_t create_stream_config()
   return config;
 }
 
-int Network::start(void (*on_disconnect)())
+int NetworkService::start(void (*on_disconnect)())
 {
   // Start the WiFi
   if (launchWiFi(on_disconnect) != 0)
@@ -144,7 +144,7 @@ int Network::start(void (*on_disconnect)())
   return 0;
 }
 
-void Network::end()
+void NetworkService::end()
 {
   if (Cache::server_handle)
   {

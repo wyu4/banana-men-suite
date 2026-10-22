@@ -1,5 +1,5 @@
 #include <Arduino.h>
-#include "Network.h"
+#include "NetworkService.h"
 #include "Sensor.h"
 #include "Commands.h"
 
@@ -20,7 +20,7 @@ void setup()
 {
   Serial.begin(115200);
   Sensor::Camera::init();
-  Network::start();
+  NetworkService::start();
   scheduler.activate();
 
   scheduler.schedule(&gcmd);
