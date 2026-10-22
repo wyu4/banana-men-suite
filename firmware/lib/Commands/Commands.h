@@ -49,7 +49,7 @@ namespace Commands
   };
 
   /**
-   * An InstantCommand that prints a fixed or supplied statement to Serial.
+   * An InstantCommand that prints a fixed or supplied statement to Logger.
    */
   struct PrintCommand : InstantCommand
   {
@@ -90,6 +90,7 @@ namespace Commands
     ParallelCommandGroup(const char *alias, const cmd_group_t &commands);
     ParallelCommandGroup(const cmd_group_t &commands, bool race);
     ParallelCommandGroup(const cmd_group_t &commands);
+
   private:
     cmd_group_t commands = {};
     size_t size = 0;
@@ -108,6 +109,7 @@ namespace Commands
     void activate();
     void deactivate();
     void loop();
+    size_t get_byte_size();
 
   private:
     Command *buffer[Constants::CommandConstants::SCHEDULE_CAPACITY] = {};

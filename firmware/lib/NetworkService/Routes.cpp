@@ -6,6 +6,7 @@
 #include "BuildMetadata.h"
 #include <lwip/sockets.h>
 #include <esp_ota_ops.h>
+#include <Logger.h>
 
 #define PART_BOUNDARY "123456789000000000000987654321"
 
@@ -37,7 +38,7 @@ bool handle_cors(httpd_req_t *req)
   }
   if (res != ESP_OK)
   {
-    Serial.printf("API access rejected due to inability to read origin (%s).\n", esp_err_to_name(res));
+    Logger.printf("API access rejected due to inability to read origin (%s).\n", esp_err_to_name(res));
     httpd_resp_send_500(req);
     return false;
   }
@@ -50,12 +51,12 @@ bool handle_cors(httpd_req_t *req)
     httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", origin);
     httpd_resp_set_hdr(req, "Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
     httpd_resp_set_hdr(req, "Access-Control-Allow-Headers", "Content-Type");
-    // Serial.printf("API access granted to [%s].\n", request_origin);
+    // Logger.printf("API access granted to [%s].\n", request_origin);
 
     return true;
   }
 
-  Serial.printf("API access rejected for [%s].\n", request_origin);
+  Logger.printf("API access rejected for [%s].\n", request_origin);
   httpd_resp_send_err(req, HTTPD_403_FORBIDDEN, "Your origin was rejected by CORS policy.");
   return false;
 }
@@ -105,13 +106,13 @@ namespace Handler
     const unsigned long send_duration = millis() - send_start;
     if (send_duration >= NetworkConstants::SLOW_SEND_THRESHOLD_MS)
     {
-      Serial.printf("Metadata took longer than expected to send: %u ms at %d dBm\n", send_duration, get_signal_strength());
+      Logger.printf("Metadata took longer than expected to send: %u ms at %d dBm\n", send_duration, get_signal_strength());
     }
 
     uint32_t send_duration_ms = millis() - send_start_ms;
     if (send_duration_ms > NetworkConstants::SLOW_SEND_THRESHOLD_MS)
     {
-      Serial.printf("Metadata took longer than expected to send: %u ms for %u byte data.\n", send_duration_ms, length);
+      Logger.printf("Metadata took longer than expected to send: %u ms for %u byte data.\n", send_duration_ms, length);
     }
     return ESP_OK;
   }
@@ -121,7 +122,7 @@ namespace Handler
     if (!handle_cors(req))
       return ESP_OK;
 
-    Serial.println("Started camera stream.");
+    Logger.println("Started camera stream.");
     const char *STREAM_CONTENT_TYPE = "multipart/x-mixed-replace;boundary=" PART_BOUNDARY;
     const char *STREAM_PART = "\r\n--" PART_BOUNDARY "\r\nContent-Type: image/jpeg\r\nContent-Length: %u\r\n\r\n";
 
@@ -143,7 +144,7 @@ namespace Handler
 
     if (!send_buffer)
     {
-      Serial.println("Could not allocate camera stream send buffer.");
+      Logger.println("Could not allocate camera stream send buffer.");
       return ESP_ERR_NO_MEM;
     }
 
@@ -153,18 +154,18 @@ namespace Handler
 
       // unsigned long borrow_start = micros();
       borrowed_frame = Sensor::Camera::borrow_frame_buffer();
-      // Serial.printf("Took %u μs to borrow frame.\n", micros() - borrow_start);
+      // Logger.printf("Took %u μs to borrow frame.\n", micros() - borrow_start);
       if (!borrowed_frame)
       {
         httpd_resp_send_500(req);
         response = ESP_FAIL;
-        Serial.println("Frame not found.");
+        Logger.println("Frame not found.");
         break;
       }
 
       if (borrowed_frame->format != CameraConstants::FORMAT)
       {
-        Serial.println("The web server received a camera frame with an unsupported format.");
+        Logger.println("The web server received a camera frame with an unsupported format.");
       }
       else
       {
@@ -174,7 +175,7 @@ namespace Handler
         size_t required_space = header_length + borrowed_frame->len;
         if (required_space > NetworkConstants::STREAM_SEND_CAPACITY)
         {
-          Serial.printf("Camera frame too large for send buffer: %u bytes out of %u byte capacity.\n", required_space, NetworkConstants::STREAM_SEND_CAPACITY);
+          Logger.printf("Camera frame too large for send buffer: %u bytes out of %u byte capacity.\n", required_space, NetworkConstants::STREAM_SEND_CAPACITY);
         }
         else
         {
@@ -187,7 +188,7 @@ namespace Handler
         if (send_duration_ms > NetworkConstants::SLOW_SEND_THRESHOLD_MS)
         {
 
-          Serial.printf("Camera stream took longer than expected to send: %u ms for %u byte frame (%s) at %d dBm\n",
+          Logger.printf("Camera stream took longer than expected to send: %u ms for %u byte frame (%s) at %d dBm\n",
                         (unsigned)send_duration_ms,
                         (unsigned)required_space,
                         esp_err_to_name(response),
@@ -210,7 +211,7 @@ namespace Handler
       Sensor::Camera::return_frame_buffer(borrowed_frame);
     }
 
-    Serial.println("Terminated camera stream.");
+    Logger.println("Terminated camera stream.");
     return response;
   }
 }
@@ -233,7 +234,7 @@ int Routes::registerAll(httpd_handle_t *server_handle, httpd_handle_t *stream_ha
 {
   if (Frontend::COUNT <= 0)
   {
-    Serial.println("WARNING - There are no frontend files to serve. This is usually because \"npm\" wasn't registered when building ./frontend/**.");
+    Logger.println("WARNING - There are no frontend files to serve. This is usually because \"npm\" wasn't registered when building ./frontend/**.");
   }
 
   uris[0] = {
@@ -256,7 +257,7 @@ int Routes::registerAll(httpd_handle_t *server_handle, httpd_handle_t *stream_ha
 
           const Frontend::SourceFile *file = static_cast<const Frontend::SourceFile *>(req->user_ctx);
 
-          Serial.printf("File [%s] requested.\n", file->path);
+          Logger.printf("File [%s] requested.\n", file->path);
           httpd_resp_set_type(req, file->content_type);
 
           const unsigned long send_start = millis();
@@ -264,33 +265,33 @@ int Routes::registerAll(httpd_handle_t *server_handle, httpd_handle_t *stream_ha
           const unsigned long send_duration = millis() - send_start;
           if (send_duration >= NetworkConstants::SLOW_SEND_THRESHOLD_MS)
           {
-            Serial.printf("File [%s] took longer than expected to send: %u ms at %d dBm\n", file->path, send_duration, get_signal_strength());
+            Logger.printf("File [%s] took longer than expected to send: %u ms at %d dBm\n", file->path, send_duration, get_signal_strength());
           }
 
           return ESP_OK;
         },
         .user_ctx = const_cast<Frontend::SourceFile *>(&file)};
 
-    Serial.printf("Created URI for [%s] (%s)\n", file.path, file.content_type);
+    Logger.printf("Created URI for [%s] (%s)\n", file.path, file.content_type);
   }
 
   for (const httpd_uri_t &uri : uris)
   {
     if (httpd_register_uri_handler(*server_handle, &uri) != ESP_OK)
     {
-      Serial.print(F("Could not register URI "));
-      Serial.println(uri.uri);
+      Logger.print(F("Could not register URI "));
+      Logger.println(uri.uri);
       return 1;
     }
-    Serial.printf("Set up server URI %s\n", uri.uri);
+    Logger.printf("Set up server URI %s\n", uri.uri);
   }
 
   if (httpd_register_uri_handler(*stream_handle, &camera_stream_uri) != ESP_OK)
   {
-    Serial.print(F("Could not register stream URI "));
-    Serial.println(camera_stream_uri.uri);
+    Logger.print(F("Could not register stream URI "));
+    Logger.println(camera_stream_uri.uri);
     return 1;
   }
-  Serial.println("Set up camera stream URI.");
+  Logger.println("Set up camera stream URI.");
   return 0;
 }

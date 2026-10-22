@@ -9,6 +9,9 @@
 
 namespace Constants
 {
+  constexpr unsigned long LOOP_OVERRUN_THRESHOLD_MS = 20;
+  constexpr uint32_t WDT_PANIC_LOOP_TIMEOUT_S = 1;
+
   namespace MotorConstants
   {
     constexpr uint32_t DEFAULT_FREQUENCY = 50; // Hz
@@ -83,8 +86,8 @@ namespace Constants
 
   namespace CommandConstants
   {
-    constexpr size_t SCHEDULE_CAPACITY = 50;
-    constexpr size_t GROUP_CAPACITY = 10; // Max number of commands in a command group
+    constexpr size_t SCHEDULE_CAPACITY = 256;
+    constexpr size_t GROUP_CAPACITY = 32; // Max number of commands in a command group
     const char DEFAULT_CMD_ALIAS[] = "Unnamed Command";
     const char DEFAULT_INSTANT_CMD_ALIAS[] = "Unnamed Instant Command";
   }

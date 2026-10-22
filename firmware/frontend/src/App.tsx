@@ -3,7 +3,7 @@ import FeedWidget from "./widgets/Feed";
 import { HOST, isDev, METADATA_API, PORT } from "./utils/api-helpers";
 import BoardWidget from "./widgets/Board";
 
-const REFRESH_INT_MS = 5000;
+const REFRESH_INT_MS = 1000;
 
 export default function App() {
   const [boardState, setBoardState] = useState<BoardMetadata | undefined>();

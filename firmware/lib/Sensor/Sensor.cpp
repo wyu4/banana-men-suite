@@ -1,11 +1,12 @@
 #include "Sensor.h"
 #include "Constants.h"
+#include <Logger.h>
 
 using namespace Constants;
 
 int Sensor::Camera::init()
 {
-  Serial.println("Configurring ESP_CAM...");
+  Logger.println("Configurring ESP_CAM...");
 
   // Mapping pins
   camera_config_t cam_config = {};
@@ -41,16 +42,16 @@ int Sensor::Camera::init()
 
   if (esp_camera_init(&cam_config) != ESP_OK)
   {
-    Serial.println("Something went wrong while initializing the camera.");
+    Logger.println("Something went wrong while initializing the camera.");
     return 1;
   }
-  Serial.println("Initiated ESP_CAM. Configuring sensor...");
+  Logger.println("Initiated ESP_CAM. Configuring sensor...");
 
   sensor_t *sensor = esp_camera_sensor_get();
   uint16_t detected_pid = sensor->id.PID;
   if (detected_pid != CameraConstants::CAMERA_PID)
   {
-    Serial.printf("Camera PID [%d] does not match desired PID [%d].\n", detected_pid, CameraConstants::CAMERA_PID);
+    Logger.printf("Camera PID [%d] does not match desired PID [%d].\n", detected_pid, CameraConstants::CAMERA_PID);
     return 1;
   }
 
@@ -60,7 +61,7 @@ int Sensor::Camera::init()
   sensor->set_brightness(sensor, CameraConstants::BRIGHTNESS);
   sensor->set_saturation(sensor, CameraConstants::SATURATION);
 
-  Serial.printf("Camera sensor [%d] configured.\n", detected_pid);
+  Logger.printf("Camera sensor [%d] configured.\n", detected_pid);
 
   return 0;
 }

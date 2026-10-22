@@ -3,6 +3,9 @@
 #include "WiFi.h"
 #include "Credentials.h"
 #include "Constants.h"
+#include <esp_bt_main.h>
+#include <esp_bt.h>
+#include <Logger.h>
 
 using namespace Constants;
 
@@ -22,13 +25,13 @@ int launchWiFi(void (*on_disconnect)())
   size_t password_len = strlen(Credentials::PASSWORD);
   if (password_len < 8 || password_len > 63)
   {
-    Serial.println(F("Could not initiate WiFi: Password must be 8-63 characters long."));
+    Logger.println(F("Could not initiate WiFi: Password must be 8-63 characters long."));
     return 1;
   }
 
-  Serial.print(F("Starting Wifi with SSID \""));
-  Serial.print(Credentials::SSID);
-  Serial.print(F("\" and password "));
+  Logger.print(F("Starting Wifi with SSID \""));
+  Logger.print(Credentials::SSID);
+  Logger.print(F("\" and password "));
   char hidden_password[password_len + 1];
   for (int i = 0; i < password_len; i++)
   {
@@ -36,8 +39,8 @@ int launchWiFi(void (*on_disconnect)())
   }
   hidden_password[password_len] = '\0';
 
-  Serial.print(hidden_password);
-  Serial.println(F("..."));
+  Logger.print(hidden_password);
+  Logger.println(F("..."));
 
   WiFi.mode(WIFI_AP);
 
@@ -48,7 +51,7 @@ int launchWiFi(void (*on_disconnect)())
       {
         char stringified[18];
         stringify_mac(stringified, info.wifi_ap_stadisconnected.mac);
-        Serial.printf("Client connected (MAC: %s)\n", stringified);
+        Logger.printf("Client connected (MAC: %s)\n", stringified);
       },
       ARDUINO_EVENT_WIFI_AP_STACONNECTED);
 
@@ -57,7 +60,7 @@ int launchWiFi(void (*on_disconnect)())
       {
         char stringified[18];
         stringify_mac(stringified, info.wifi_ap_stadisconnected.mac);
-        Serial.printf("Client disconnected (MAC: %s)\n", stringified);
+        Logger.printf("Client disconnected (MAC: %s)\n", stringified);
         if (on_disconnect)
         {
           on_disconnect();
@@ -71,22 +74,22 @@ int launchWiFi(void (*on_disconnect)())
 
   if (!WiFi.softAPConfig(local_ip, gateway, subnet))
   {
-    Serial.println("Failed to configure AP IP");
+    Logger.println("Failed to configure AP IP");
     return 1;
   }
 
   if (!WiFi.softAP(Credentials::SSID, Credentials::PASSWORD, NetworkConstants::WIFI_CHANNEL, NetworkConstants::SSID_HIDDEN, NetworkConstants::MAX_CLIENTS))
   {
-    Serial.println("Failed to create Access Point");
+    Logger.println("Failed to create Access Point");
     return 1;
   }
 
   esp_wifi_set_bandwidth(WIFI_IF_AP, NetworkConstants::BANDWIDTH);
   WiFi.setTxPower(WIFI_POWER_8_5dBm);
 
-  Serial.println("Access Point created!");
-  Serial.print("AP IP Address: ");
-  Serial.println(WiFi.softAPIP());
+  Logger.println("Access Point created!");
+  Logger.print("AP IP Address: ");
+  Logger.println(WiFi.softAPIP());
   return 0;
 }
 
@@ -95,7 +98,7 @@ httpd_config_t create_server_config()
   httpd_config_t config = HTTPD_DEFAULT_CONFIG();
   config.stack_size = NetworkConstants::STACK_SIZE;
   config.server_port = NetworkConstants::SERVER_PORT;
-  
+
   return config;
 }
 
@@ -112,6 +115,13 @@ httpd_config_t create_stream_config()
 
 int NetworkService::start(void (*on_disconnect)())
 {
+  // Disable bluetooth
+  esp_bluedroid_disable();
+  esp_bluedroid_deinit();
+  esp_bt_controller_disable();
+  esp_bt_controller_deinit();
+  esp_bt_controller_mem_release(ESP_BT_MODE_BLE);
+
   // Start the WiFi
   if (launchWiFi(on_disconnect) != 0)
   {
@@ -124,14 +134,14 @@ int NetworkService::start(void (*on_disconnect)())
   esp_err_t start_resp = httpd_start(&Cache::server_handle, &server_config);
   if (start_resp != ESP_OK)
   {
-    Serial.printf("Could not start Web Server: (%s)\n", esp_err_to_name(start_resp));
+    Logger.printf("Could not start Web Server: (%s)\n", esp_err_to_name(start_resp));
     return 1;
   }
 
   start_resp = httpd_start(&Cache::stream_handle, &stream_config);
   if (start_resp != ESP_OK)
   {
-    Serial.printf("Could not start streaming Web Server: (%s)\n", esp_err_to_name(start_resp));
+    Logger.printf("Could not start streaming Web Server: (%s)\n", esp_err_to_name(start_resp));
     return 1;
   }
 

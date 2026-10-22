@@ -1,5 +1,6 @@
 #include "Commands.h"
 #include "Constants.h"
+#include <Logger.h>
 
 using namespace Constants;
 using namespace Commands;
@@ -18,7 +19,7 @@ void CommandScheduler::activate()
 {
   if (!this->useable)
   {
-    Serial.println("Command Scheduler's activate() is uncallable.");
+    Logger.println("Command Scheduler's activate() is uncallable.");
     return;
   }
 
@@ -29,7 +30,7 @@ void CommandScheduler::deactivate()
 {
   if (!this->useable)
   {
-    Serial.println("Command Scheduler's deactivate() is uncallable.");
+    Logger.println("Command Scheduler's deactivate() is uncallable.");
     return;
   }
 
@@ -57,13 +58,13 @@ void CommandScheduler::schedule(Command *command)
 
   if (this->clearing)
   {
-    Serial.printf("Could not schedule command \"%s\", scheduler is deactivating.\n", command->alias);
+    Logger.printf("Could not schedule command \"%s\", scheduler is deactivating.\n", command->alias);
     return;
   }
 
   if (command->scheduled)
   {
-    Serial.printf("Command \"%s\" is already scheduled.\n", command->alias);
+    Logger.printf("Command \"%s\" is already scheduled.\n", command->alias);
     return;
   }
 
@@ -83,20 +84,20 @@ void CommandScheduler::schedule(Command *command)
       if (command->initialize)
         command->initialize();
       this->useable = was_useable;
-      // Serial.printf("Scheduled command \"%s\" in position %zu.\n", command->alias, i);
+      // Logger.printf("Scheduled command \"%s\" in position %zu.\n", command->alias, i);
       break;
     }
   }
 
   if (!command->scheduled)
-    Serial.printf("Could not schedule command \"%s\", no free position was found.\n", command->alias);
+    Logger.printf("Could not schedule command \"%s\", no free position was found.\n", command->alias);
 }
 
 void CommandScheduler::unschedule(Command *command)
 {
   // if (!this->useable)
   // {
-  //   Serial.println("Command Scheduler's unschedule(...) is uncallable.");
+  //   Logger.println("Command Scheduler's unschedule(...) is uncallable.");
   //   return;
   // }
 
@@ -129,7 +130,7 @@ void CommandScheduler::loop()
 {
   if (!this->useable)
   {
-    Serial.println("Command Scheduler's loop(...) is uncallable.");
+    Logger.println("Command Scheduler's loop(...) is uncallable.");
     return;
   }
 
@@ -156,4 +157,9 @@ void CommandScheduler::loop()
     }
   }
   this->useable = true;
+}
+
+size_t CommandScheduler::get_byte_size()
+{
+  return CommandConstants::SCHEDULE_CAPACITY * (size_t)sizeof(Command *);
 }

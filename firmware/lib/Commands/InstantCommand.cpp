@@ -1,5 +1,6 @@
 #include "Commands.h"
 #include <functional>
+#include <Logger.h>
 
 using namespace Commands;
 
@@ -14,7 +15,7 @@ InstantCommand::InstantCommand(const char *alias, cmd_exec_t exec) : Command(ali
 }
 
 PrintCommand::PrintCommand(const char *statement) : InstantCommand("Print Command", [statement]()
-                                                                   { Serial.println(statement); }) {}
+                                                                   { Logger.println(statement); }) {}
 
 PrintCommand::PrintCommand(std::function<const char *()> statement_supplier) : InstantCommand("Print Command", [statement_supplier]()
-                                                                                              { Serial.println(statement_supplier()); }) {}
+                                                                                              { Logger.println(statement_supplier()); }) {}
