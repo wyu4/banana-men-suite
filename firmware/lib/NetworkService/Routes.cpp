@@ -257,18 +257,27 @@ int Routes::registerAll(httpd_handle_t *server_handle, httpd_handle_t *stream_ha
 
           const Frontend::SourceFile *file = static_cast<const Frontend::SourceFile *>(req->user_ctx);
 
-          Logger.printf("File [%s] requested.\n", file->path);
+          Logger.printf("(File [%s] requested.)\n", file->path);
           httpd_resp_set_type(req, file->content_type);
+          httpd_resp_set_hdr(req, "Content-Encoding", Frontend::ENCODING);
 
           const unsigned long send_start = millis();
-          httpd_resp_send(req, file->source, HTTPD_RESP_USE_STRLEN);
+          const esp_err_t res = httpd_resp_send(req, reinterpret_cast<const char *>(file->source), file->length);
           const unsigned long send_duration = millis() - send_start;
-          if (send_duration >= NetworkConstants::SLOW_SEND_THRESHOLD_MS)
+          if (res != ESP_OK)
+          {
+            Logger.printf("Could not send file [%s] (%d dBm): %s\n", file->path, get_signal_strength(), esp_err_to_name(res));
+          }
+          else if (send_duration >= NetworkConstants::SLOW_SEND_THRESHOLD_MS)
           {
             Logger.printf("File [%s] took longer than expected to send: %u ms at %d dBm\n", file->path, send_duration, get_signal_strength());
           }
+          // else
+          // {
+          //   Logger.printf("(File [%s] took %u ms to send at %d dBm.)\n", file->path, send_duration, get_signal_strength());
+          // }
 
-          return ESP_OK;
+          return res;
         },
         .user_ctx = const_cast<Frontend::SourceFile *>(&file)};
 

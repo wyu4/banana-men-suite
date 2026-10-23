@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 from shutil import which
 import subprocess
+import gzip
 
 # Get environment paths
 Import("env")
@@ -36,13 +37,15 @@ namespace Frontend
 STRUCT = f"""
   struct SourceFile {{
     const char* path;
-    const char* source;
+    const unsigned char* source;
     const char* content_type;
+    const size_t length;
   }};
 """
 
 FILE_VAR = "const SourceFile FILES[]"
 COUNT_VAR = "const size_t COUNT"
+ENCODING_VAR = "const char *ENCODING = \"gzip\";"
 
 default_content = f"""
 {TOP}
@@ -51,7 +54,7 @@ default_content = f"""
 
 {NAMESPACE} {{
 {STRUCT}
-
+  {ENCODING_VAR}
   {FILE_VAR} = {{ nullptr }};
   
   {COUNT_VAR} = 0;
@@ -69,7 +72,7 @@ def run(args: list[str]):
   
 def write_default():
   try:
-    with open(artifact, 'x') as f:
+    with open(artifact, "x", encoding="utf-8") as f:
       f.write(default_content)
   except FileExistsError:
     print(f"\tExisting build file [{artifact}] was found. Not writing.")
@@ -99,13 +102,14 @@ def main():
 
   print("Reading build files...")
   source_paths = [p for p in Path(build_dir).rglob("*") if p.is_file()]
-  source_code = []
+  source_bytes: list[bytes] = []
 
   for p in source_paths:
-    with open(file=os.path.join(build_dir, p), mode="r", encoding="utf-8") as f:
+    with open(file=os.path.join(build_dir, p), mode="rb") as f:
       source = f.read()
-      source_code.append(source)
       print(f"> Read {len(source)} bytes from {p}")
+      
+      source_bytes.append(gzip.compress(source))
       
   print("> Creating embeded variables...")
   embeded_variables = ""
@@ -119,14 +123,17 @@ def main():
     if i > 0:
       embeded_structs += ","
       
+    src = source_bytes[i]
+    length = len(src)
     path_name = f"PATH_{i}"
     src_name = f"FILE_{i}"
     type_name = f"T_{i}"
+    stringified_bytes = ','.join(f'0x{b:02x}' for b in src)
     embeded_variables += f"\n  const char {path_name}[] = \"/{str_path}\";"
-    embeded_variables += f"\n  const char {src_name}[] = \"{escape(source_code[i])}\";"
+    embeded_variables += f"\n  const unsigned char {src_name}[] = {{{stringified_bytes}}};"
     embeded_variables += f"\n  const char {type_name}[] = \"{content_type(source_paths[i])}\";"
-    embeded_structs += f"{{.path={path_name},.source={src_name},.content_type={type_name}}}"
-    file_sizes += f"* [/{str_path}]: {(len(source_code[i]) / 1000):.2f} kb\n"
+    embeded_structs += f"{{.path={path_name},.source={src_name},.content_type={type_name},.length={length}}}"
+    file_sizes += f"* [/{str_path}]: {(length / 1000):.2f} kb\n"
     
   file_sizes += "*/\n"
 
@@ -136,12 +143,13 @@ def main():
 
 {file_sizes}
 {NAMESPACE} {{
+  {ENCODING_VAR}
 {STRUCT}
-    
+  
   {embeded_variables}
     
   {FILE_VAR} = {{{embeded_structs}}};
-  {COUNT_VAR} = {len(source_code)};
+  {COUNT_VAR} = {len(source_bytes)};
 }}
 """.strip()
 
