@@ -1,1 +1,22 @@
 @import "tailwindcss";
+
+@theme inline {
+  --color-base: var(--color-zinc-800);
+  --color-panel: var(--color-zinc-700);
+  --color-line: var(--color-zinc-600);
+
+  --color-txt: var(--color-zinc-50);
+  --color-txt-muted: var(--color-zinc-300);
+
+  --color-accent: oklch(90.8% 0.176 98.54);
+  --color-accent-hover: oklch(92.1% 0.167 100.21);
+  --color-on-accent: var(--color-zinc-900);
+
+  --color-ok: var(--color-lime-400);
+  --color-warn: var(--color-amber-400);
+  --color-error: var(--color-red-400);
+}
+
+html {
+  @apply bg-base text-txt;
+}
