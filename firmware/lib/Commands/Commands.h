@@ -67,12 +67,25 @@ namespace Commands
   };
 
   /**
+   * A command that finishes once the given number of milliseconds has passed since it was scheduled.
+   */
+  struct WaitCommandMicros : Command
+  {
+    WaitCommandMicros(const unsigned long micros);
+    unsigned long init_time;
+  };
+
+  /**
    * A command that runs its children one after another, finishing when the last child finishes.
    */
   struct SequentialCommandGroup : Command
   {
+    SequentialCommandGroup(const char *alias, const cmd_group_t &commands, bool looping);
     SequentialCommandGroup(const char *alias, const cmd_group_t &commands);
+    SequentialCommandGroup(const cmd_group_t &commands, bool looping);
     SequentialCommandGroup(const cmd_group_t &commands);
+
+    const bool looping;
 
   private:
     cmd_group_t commands = {};

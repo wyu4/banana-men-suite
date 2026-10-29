@@ -84,6 +84,16 @@ namespace Constants
     constexpr int SATURATION = -1;
   }
 
+  namespace UltrasonicConstants
+  {
+    constexpr uint8_t TRIG_PIN = 1;
+    constexpr uint8_t ECHO_PIN = 2;
+    constexpr float SOUND_VEL_CM_MICRS = 0.0343;
+    constexpr float RANGE_CM = 20;
+    constexpr unsigned long TIMEOUT_ALLOWANCE_MICRS = 1000;
+    constexpr unsigned long TIMEOUT_MICRS = (2 * RANGE_CM / SOUND_VEL_CM_MICRS) + TIMEOUT_ALLOWANCE_MICRS;
+  }
+
   namespace CommandConstants
   {
     constexpr size_t SCHEDULE_CAPACITY = 256;
@@ -91,4 +101,5 @@ namespace Constants
     const char DEFAULT_CMD_ALIAS[] = "Unnamed Command";
     const char DEFAULT_INSTANT_CMD_ALIAS[] = "Unnamed Instant Command";
   }
+
 }

@@ -3,8 +3,9 @@
 #include <Logger.h>
 
 using namespace Constants;
+using namespace Sensor;
 
-int Sensor::Camera::init()
+int Camera::init()
 {
   Logger.println("Configurring ESP_CAM...");
 
@@ -66,12 +67,12 @@ int Sensor::Camera::init()
   return 0;
 }
 
-camera_fb_t *Sensor::Camera::borrow_frame_buffer()
+camera_fb_t *Camera::borrow_frame_buffer()
 {
   return esp_camera_fb_get();
 }
 
-void Sensor::Camera::return_frame_buffer(camera_fb_t *frame_buffer)
+void Camera::return_frame_buffer(camera_fb_t *frame_buffer)
 {
   esp_camera_fb_return(frame_buffer);
 }

@@ -24,3 +24,8 @@ WaitCommand::WaitCommand(const unsigned long ms) : Command("Wait Command", [this
                                                            { this->init_time = millis(); }, NULL, [this, ms]()
                                                            { return millis() - this->init_time >= ms; }, NULL),
                                                    init_time(0) {}
+
+WaitCommandMicros::WaitCommandMicros(const unsigned long mc) : Command("Wait Command (micros)", [this]()
+                                                                       { this->init_time = micros(); }, NULL, [this, mc]()
+                                                                       { return micros() - this->init_time >= mc; }, NULL),
+                                                               init_time(0) {}

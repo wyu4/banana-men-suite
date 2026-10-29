@@ -5,12 +5,15 @@ using namespace Commands;
 
 SequentialCommandGroup::SequentialCommandGroup(
     const char *alias,
-    const cmd_group_t &commands) : Command(alias, [this]()
-                                           { this->index = 0; this->child_running = false; }, [this]()
-                                           {
+    const cmd_group_t &commands, bool looping) : Command(alias, [this]()
+                                                         { this->index = 0; this->child_running = false; }, [this]()
+                                                         {
                                             if (this->child_running && !this->commands[this->index]->scheduled) {
                                               this->child_running = false;
                                               this->index += 1;
+                                              if (this->looping && this->index >= this->size) {
+                                                this->index = 0;
+                                              }
                                             }
 
                                             if (!this->child_running && this->index < this->size) {
@@ -18,19 +21,26 @@ SequentialCommandGroup::SequentialCommandGroup(
                                               this->scheduler->schedule(cmd);
                                               this->child_running = cmd->scheduled;
                                             } }, [this]()
-                                           { return this->index >= this->size; }, [this](bool interrupted)
-                                           {
+                                                         { return !this->looping && this->index >= this->size; }, [this](bool interrupted)
+                                                         {
                                             if (interrupted && this->child_running && this->index < this->size) {
                                               this->scheduler->unschedule(this->commands[this->index]);
                                             }
                                             this->index = 0;
-                                            this->child_running = false; })
+                                            this->child_running = false; }),
+                                                 looping(looping)
 {
   while (this->size < CommandConstants::GROUP_CAPACITY && commands[this->size])
   {
     this->commands[this->size] = commands[this->size];
     this->size += 1;
   }
+}
+
+SequentialCommandGroup::SequentialCommandGroup(
+    const char *alias,
+    const cmd_group_t &commands) : SequentialCommandGroup(alias, commands, false)
+{
 }
 
 SequentialCommandGroup::SequentialCommandGroup(const cmd_group_t &commands) : SequentialCommandGroup("Unnamed SequentialCommandGroup", commands)
