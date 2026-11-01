@@ -43,6 +43,10 @@ SequentialCommandGroup::SequentialCommandGroup(
 {
 }
 
+SequentialCommandGroup::SequentialCommandGroup(const cmd_group_t& commands, bool looping) : SequentialCommandGroup("Unnamed SequentialCommandGroup", commands, looping)
+{
+}
+
 SequentialCommandGroup::SequentialCommandGroup(const cmd_group_t& commands) : SequentialCommandGroup("Unnamed SequentialCommandGroup", commands)
 {
 }
