@@ -1,8 +1,13 @@
 use dioxus::prelude::*;
+use futures_util::stream::StreamExt;
 
 mod components;
 use components::ControlPanel;
 use components::NetworkManager;
+use rdev::listen;
+use rdev::Event as REvent;
+use rdev::EventType;
+use rdev::Key;
 
 static TAILWIND: Asset = asset!("/assets/tailwind.css");
 static INTER: Asset = asset!("/assets/fonts/InterVariable.woff2");
@@ -35,9 +40,31 @@ fn main() {
 #[component]
 fn App() -> Element {
   let network_config = use_signal(|| NetworkConfig::new());
+  let mut enabled = use_signal(|| false);
+
   use_context_provider(|| AppContext {
     network_config: network_config,
-    enabled: Signal::new(false),
+    enabled: enabled,
+  });
+
+  // E-stop
+  let e_stop = use_coroutine(move |mut rx: UnboundedReceiver<()>| async move {
+    while let Some(()) = rx.next().await {
+      enabled.set(false);
+    }
+  });
+  use_hook(move || {
+    let sender = e_stop.tx();
+    std::thread::spawn(move || {
+      let result = listen(move |event: REvent| {
+        if let EventType::KeyPress(Key::Space) = event.event_type {
+          let _ = sender.unbounded_send(());
+        }
+      });
+      if let Err(e) = result {
+        eprintln!("Error globally listening to keystrokes: {:?}", e);
+      }
+    });
   });
 
   rsx! {

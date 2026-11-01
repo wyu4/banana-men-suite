@@ -1,5 +1,3 @@
-use std::os::raw::c_void;
-
 use dioxus::prelude::*;
 
 use crate::AppContext;
@@ -7,6 +5,7 @@ use crate::AppContext;
 #[component]
 pub fn ControlPanel(#[props(default)] class: String) -> Element {
   let mut enabled = use_context::<AppContext>().enabled;
+
   rsx! {
     div {
       class: "widget relative flex flex-col justify-center items-center p-2.5 gap-2.5 {class}",
