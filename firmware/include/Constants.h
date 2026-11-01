@@ -26,9 +26,9 @@ namespace Constants
     constexpr size_t STACK_SIZE = 4096 * 3;
     constexpr int WIFI_CHANNEL = 6;
     constexpr int MAX_CLIENTS = 1;
-    constexpr uint8_t LOCAL_IP[] = {10, 0, 0, 2};
-    constexpr uint8_t GATEWAY[] = {10, 0, 0, 2};
-    constexpr uint8_t SUBNET[] = {255, 255, 255, 0};
+    constexpr uint8_t LOCAL_IP[] = { 10, 0, 0, 2 };
+    constexpr uint8_t GATEWAY[] = { 10, 0, 0, 2 };
+    constexpr uint8_t SUBNET[] = { 255, 255, 255, 0 };
     constexpr uint16_t SERVER_PORT = 80;
     constexpr uint16_t STREAM_PORT = 81;
     constexpr size_t STREAM_SEND_CAPACITY = 32 * 1024;
@@ -40,8 +40,8 @@ namespace Constants
     constexpr uint32_t SLOW_SEND_THRESHOLD_MS = 200; // log stream frames that take longer than this to send
     constexpr bool EVICT_STALE = true;
     constexpr bool SSID_HIDDEN = false;
-    const char *const ALLOWED_ORIGINS[] = {
-        "http://10.0.0.2", "http://127.0.0.1:5500", "http://localhost:5173"};
+    const char* const ALLOWED_ORIGINS[] = {
+        "http://10.0.0.2", "http://127.0.0.1:5500", "http://localhost:5173" };
   };
 
   namespace CameraConstants

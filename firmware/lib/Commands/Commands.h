@@ -22,10 +22,10 @@ namespace Commands
   struct Command
   {
     Command(cmd_init_t init, cmd_exec_t exec, cmd_is_fini_t is_fini, cmd_clean_t clean);
-    Command(const char *alias, cmd_init_t init, cmd_exec_t exec, cmd_is_fini_t is_fini, cmd_clean_t clean);
-    const char *alias;
+    Command(const char* alias, cmd_init_t init, cmd_exec_t exec, cmd_is_fini_t is_fini, cmd_clean_t clean);
+    const char* alias;
     bool scheduled = false;
-    CommandScheduler *scheduler = nullptr;
+    CommandScheduler* scheduler = nullptr;
 
     const cmd_init_t initialize;     // Runs once upon command schedule
     const cmd_exec_t execute;        // Runs once per loop call
@@ -33,8 +33,8 @@ namespace Commands
     const cmd_clean_t cleanup;       // Cleans up the command's dependencies. Takes one boolean argument flagging if the command was interrupted.
 
     // Subclasses capture `this` in their lambdas, so copies would point at the original
-    Command(const Command &) = delete;
-    Command &operator=(const Command &) = delete;
+    Command(const Command&) = delete;
+    Command& operator=(const Command&) = delete;
   };
 
   using cmd_group_t = Command * [Constants::CommandConstants::GROUP_CAPACITY];
@@ -45,7 +45,7 @@ namespace Commands
   struct InstantCommand : Command
   {
     InstantCommand(cmd_exec_t cmd_exec);
-    InstantCommand(const char *alias, cmd_exec_t cmd_exec);
+    InstantCommand(const char* alias, cmd_exec_t cmd_exec);
   };
 
   /**
@@ -53,8 +53,8 @@ namespace Commands
    */
   struct PrintCommand : InstantCommand
   {
-    PrintCommand(const char *statement);
-    PrintCommand(std::function<const char *()> statement_supplier);
+    PrintCommand(const char* statement);
+    PrintCommand(std::function<const char* ()> statement_supplier);
   };
 
   /**
@@ -80,10 +80,10 @@ namespace Commands
    */
   struct SequentialCommandGroup : Command
   {
-    SequentialCommandGroup(const char *alias, const cmd_group_t &commands, bool looping);
-    SequentialCommandGroup(const char *alias, const cmd_group_t &commands);
-    SequentialCommandGroup(const cmd_group_t &commands, bool looping);
-    SequentialCommandGroup(const cmd_group_t &commands);
+    SequentialCommandGroup(const char* alias, const cmd_group_t& commands, bool looping);
+    SequentialCommandGroup(const char* alias, const cmd_group_t& commands);
+    SequentialCommandGroup(const cmd_group_t& commands, bool looping);
+    SequentialCommandGroup(const cmd_group_t& commands);
 
     const bool looping;
 
@@ -99,10 +99,10 @@ namespace Commands
    */
   struct ParallelCommandGroup : Command
   {
-    ParallelCommandGroup(const char *alias, const cmd_group_t &commands, bool race);
-    ParallelCommandGroup(const char *alias, const cmd_group_t &commands);
-    ParallelCommandGroup(const cmd_group_t &commands, bool race);
-    ParallelCommandGroup(const cmd_group_t &commands);
+    ParallelCommandGroup(const char* alias, const cmd_group_t& commands, bool race);
+    ParallelCommandGroup(const char* alias, const cmd_group_t& commands);
+    ParallelCommandGroup(const cmd_group_t& commands, bool race);
+    ParallelCommandGroup(const cmd_group_t& commands);
 
   private:
     cmd_group_t commands = {};
@@ -117,15 +117,15 @@ namespace Commands
    */
   struct CommandScheduler
   {
-    void schedule(Command *command);
-    void unschedule(Command *command);
+    void schedule(Command* command);
+    void unschedule(Command* command);
     void activate();
     void deactivate();
     void loop();
     size_t get_byte_size();
 
   private:
-    Command *buffer[Constants::CommandConstants::SCHEDULE_CAPACITY] = {};
+    Command* buffer[Constants::CommandConstants::SCHEDULE_CAPACITY] = {};
     bool active = false;
     bool useable = true;
     bool clearing = false; // True while deactivate() is clearing the buffer

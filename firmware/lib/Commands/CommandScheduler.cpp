@@ -5,7 +5,7 @@
 using namespace Constants;
 using namespace Commands;
 
-void cleanup_command(Command *command, bool interrupted)
+void cleanup_command(Command* command, bool interrupted)
 {
   if (!command || !command->scheduled)
     return;
@@ -43,7 +43,7 @@ void CommandScheduler::deactivate()
   this->clearing = true;
   for (size_t i = 0; i < CommandConstants::SCHEDULE_CAPACITY; i++)
   {
-    Command *cmd = this->buffer[i];
+    Command* cmd = this->buffer[i];
     this->buffer[i] = nullptr;
     cleanup_command(cmd, true);
   }
@@ -51,7 +51,7 @@ void CommandScheduler::deactivate()
   this->useable = true;
 }
 
-void CommandScheduler::schedule(Command *command)
+void CommandScheduler::schedule(Command* command)
 {
   if (!command)
     return;
@@ -93,7 +93,7 @@ void CommandScheduler::schedule(Command *command)
     Logger.printf("Could not schedule command \"%s\", no free position was found.\n", command->alias);
 }
 
-void CommandScheduler::unschedule(Command *command)
+void CommandScheduler::unschedule(Command* command)
 {
   // if (!this->useable)
   // {
@@ -141,7 +141,7 @@ void CommandScheduler::loop()
 
   for (size_t i = 0; i < CommandConstants::SCHEDULE_CAPACITY; i++)
   {
-    Command *cmd = this->buffer[i];
+    Command* cmd = this->buffer[i];
     if (!cmd)
     {
       continue;
@@ -161,5 +161,5 @@ void CommandScheduler::loop()
 
 size_t CommandScheduler::get_byte_size()
 {
-  return CommandConstants::SCHEDULE_CAPACITY * (size_t)sizeof(Command *);
+  return CommandConstants::SCHEDULE_CAPACITY * (size_t)sizeof(Command*);
 }

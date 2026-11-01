@@ -48,7 +48,7 @@ int Camera::init()
   }
   Logger.println("Initiated ESP_CAM. Configuring sensor...");
 
-  sensor_t *sensor = esp_camera_sensor_get();
+  sensor_t* sensor = esp_camera_sensor_get();
   uint16_t detected_pid = sensor->id.PID;
   if (detected_pid != CameraConstants::CAMERA_PID)
   {
@@ -67,12 +67,12 @@ int Camera::init()
   return 0;
 }
 
-camera_fb_t *Camera::borrow_frame_buffer()
+camera_fb_t* Camera::borrow_frame_buffer()
 {
   return esp_camera_fb_get();
 }
 
-void Camera::return_frame_buffer(camera_fb_t *frame_buffer)
+void Camera::return_frame_buffer(camera_fb_t* frame_buffer)
 {
   esp_camera_fb_return(frame_buffer);
 }

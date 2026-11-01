@@ -1,6 +1,6 @@
 #include "Logger.h"
 
-void formatted_millis(char *buffer, size_t len)
+void formatted_millis(char* buffer, size_t len)
 {
   const unsigned long ms = millis();
   const unsigned long hours = (ms % 86400000UL) / 3600000UL;
@@ -27,7 +27,7 @@ size_t TimestampLogger::write(uint8_t c)
   return 1;
 }
 
-size_t TimestampLogger::write(const uint8_t *buffer, size_t size)
+size_t TimestampLogger::write(const uint8_t* buffer, size_t size)
 {
   for (size_t i = 0; i < size; i++)
   {

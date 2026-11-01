@@ -15,7 +15,7 @@ namespace Cache
   static httpd_handle_t stream_handle = NULL;
 }
 
-void stringify_mac(char *buffer, uint8_t *mac)
+void stringify_mac(char* buffer, uint8_t* mac)
 {
   snprintf(buffer, 18, "%02X:%02X:%02X:%02X:%02X:%02X", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
 }
@@ -47,26 +47,26 @@ int launchWiFi(void (*on_disconnect)())
   WiFi.setSleep(false);
 
   WiFi.onEvent(
-      [](WiFiEvent_t event, WiFiEventInfo_t info)
-      {
-        char stringified[18];
-        stringify_mac(stringified, info.wifi_ap_stadisconnected.mac);
-        Logger.printf("Client connected (MAC: %s)\n", stringified);
-      },
-      ARDUINO_EVENT_WIFI_AP_STACONNECTED);
+    [](WiFiEvent_t event, WiFiEventInfo_t info)
+    {
+      char stringified[18];
+      stringify_mac(stringified, info.wifi_ap_stadisconnected.mac);
+      Logger.printf("Client connected (MAC: %s)\n", stringified);
+    },
+    ARDUINO_EVENT_WIFI_AP_STACONNECTED);
 
   WiFi.onEvent(
-      [on_disconnect](WiFiEvent_t event, WiFiEventInfo_t info)
+    [on_disconnect](WiFiEvent_t event, WiFiEventInfo_t info)
+    {
+      char stringified[18];
+      stringify_mac(stringified, info.wifi_ap_stadisconnected.mac);
+      Logger.printf("Client disconnected (MAC: %s)\n", stringified);
+      if (on_disconnect)
       {
-        char stringified[18];
-        stringify_mac(stringified, info.wifi_ap_stadisconnected.mac);
-        Logger.printf("Client disconnected (MAC: %s)\n", stringified);
-        if (on_disconnect)
-        {
-          on_disconnect();
-        }
-      },
-      ARDUINO_EVENT_WIFI_AP_STADISCONNECTED);
+        on_disconnect();
+      }
+    },
+    ARDUINO_EVENT_WIFI_AP_STADISCONNECTED);
 
   IPAddress local_ip(NetworkConstants::LOCAL_IP);
   IPAddress gateway(NetworkConstants::GATEWAY);

@@ -27,9 +27,9 @@ int get_signal_strength()
   return strength;
 }
 
-bool handle_cors(httpd_req_t *req)
+bool handle_cors(httpd_req_t* req)
 {
-  char request_origin[64] = {0};
+  char request_origin[64] = { 0 };
 
   const esp_err_t res = httpd_req_get_hdr_value_str(req, "Origin", request_origin, sizeof(request_origin));
   if (res == ESP_ERR_NOT_FOUND)
@@ -43,7 +43,7 @@ bool handle_cors(httpd_req_t *req)
     return false;
   }
 
-  for (const char *origin : NetworkConstants::ALLOWED_ORIGINS)
+  for (const char* origin : NetworkConstants::ALLOWED_ORIGINS)
   {
     if (strcmp(request_origin, origin) != 0)
       continue;
@@ -63,7 +63,7 @@ bool handle_cors(httpd_req_t *req)
 
 namespace Handler
 {
-  static esp_err_t root_metadata_handler(httpd_req_t *req)
+  static esp_err_t root_metadata_handler(httpd_req_t* req)
   {
     if (!handle_cors(req))
       return ESP_OK;
@@ -71,34 +71,34 @@ namespace Handler
     uint32_t send_start_ms = millis();
     char build[2048];
     snprintf(build, sizeof(build),
-             "{\"git_branch\":\"%s\",\"git_hash\":\"%s\",\"git_author\":\"%s\",\"git_date\":\"%s\",\"git_message\":\"%s\",\"git_tree\":\"%s\",\"git_changes_are_committed\":%s,\"build_date\":\"%s\",\"changed_files\":%s}",
-             BuildMetadata::GIT_BRANCH,
-             BuildMetadata::GIT_HASH,
-             BuildMetadata::GIT_AUTHOR,
-             BuildMetadata::GIT_DATE,
-             BuildMetadata::GIT_MESSAGE,
-             BuildMetadata::GIT_TREE,
-             BuildMetadata::GIT_CHANGES_ARE_COMMITTED ? "true" : "false",
-             BuildMetadata::BUILD_DATE,
-             BuildMetadata::GIT_UNCOMMITTED);
+      "{\"git_branch\":\"%s\",\"git_hash\":\"%s\",\"git_author\":\"%s\",\"git_date\":\"%s\",\"git_message\":\"%s\",\"git_tree\":\"%s\",\"git_changes_are_committed\":%s,\"build_date\":\"%s\",\"changed_files\":%s}",
+      BuildMetadata::GIT_BRANCH,
+      BuildMetadata::GIT_HASH,
+      BuildMetadata::GIT_AUTHOR,
+      BuildMetadata::GIT_DATE,
+      BuildMetadata::GIT_MESSAGE,
+      BuildMetadata::GIT_TREE,
+      BuildMetadata::GIT_CHANGES_ARE_COMMITTED ? "true" : "false",
+      BuildMetadata::BUILD_DATE,
+      BuildMetadata::GIT_UNCOMMITTED);
 
     const uint32_t total_flash = esp_ota_get_running_partition()->size;
     const uint32_t free_flash = total_flash - ESP.getSketchSize();
 
     char body[4096];
     int length = snprintf(body, sizeof(body),
-                          "{\"serverPort\":%u,\"streamPort\":%u,\"streamIntervalMs\":%u,\"freePSRAM\":%u,\"totalPSRAM\":%u,\"freeHeap\":%u,\"totalHeap\":%u,\"freeFlash\":%u,\"totalFlash\":%u,\"temperatureCelsius\":%.2f,\"build\":%s}",
-                          NetworkConstants::SERVER_PORT,
-                          NetworkConstants::STREAM_PORT,
-                          (unsigned)NetworkConstants::STREAM_INTERVAL_MS,
-                          ESP.getFreePsram(),
-                          ESP.getPsramSize(),
-                          ESP.getFreeHeap(),
-                          ESP.getHeapSize(),
-                          free_flash,
-                          total_flash,
-                          temperatureRead(),
-                          build);
+      "{\"serverPort\":%u,\"streamPort\":%u,\"streamIntervalMs\":%u,\"freePSRAM\":%u,\"totalPSRAM\":%u,\"freeHeap\":%u,\"totalHeap\":%u,\"freeFlash\":%u,\"totalFlash\":%u,\"temperatureCelsius\":%.2f,\"build\":%s}",
+      NetworkConstants::SERVER_PORT,
+      NetworkConstants::STREAM_PORT,
+      (unsigned)NetworkConstants::STREAM_INTERVAL_MS,
+      ESP.getFreePsram(),
+      ESP.getPsramSize(),
+      ESP.getFreeHeap(),
+      ESP.getHeapSize(),
+      free_flash,
+      total_flash,
+      temperatureRead(),
+      build);
     httpd_resp_set_type(req, "application/json");
 
     const unsigned long send_start = millis();
@@ -117,16 +117,16 @@ namespace Handler
     return ESP_OK;
   }
 
-  static esp_err_t camera_handler(httpd_req_t *req)
+  static esp_err_t camera_handler(httpd_req_t* req)
   {
     if (!handle_cors(req))
       return ESP_OK;
 
     Logger.println("Started camera stream.");
-    const char *STREAM_CONTENT_TYPE = "multipart/x-mixed-replace;boundary=" PART_BOUNDARY;
-    const char *STREAM_PART = "\r\n--" PART_BOUNDARY "\r\nContent-Type: image/jpeg\r\nContent-Length: %u\r\n\r\n";
+    const char* STREAM_CONTENT_TYPE = "multipart/x-mixed-replace;boundary=" PART_BOUNDARY;
+    const char* STREAM_PART = "\r\n--" PART_BOUNDARY "\r\nContent-Type: image/jpeg\r\nContent-Length: %u\r\n\r\n";
 
-    camera_fb_t *borrowed_frame = nullptr;
+    camera_fb_t* borrowed_frame = nullptr;
     esp_err_t response = httpd_resp_set_type(req, STREAM_CONTENT_TYPE);
 
     if (NetworkConstants::STREAM_NAGLE_ALGORITHM_DISABLED)
@@ -139,7 +139,7 @@ namespace Handler
     if (response != ESP_OK)
       return response;
 
-    char *send_buffer = (char *)ps_malloc(NetworkConstants::STREAM_SEND_CAPACITY);
+    char* send_buffer = (char*)ps_malloc(NetworkConstants::STREAM_SEND_CAPACITY);
     char header_buffer[NetworkConstants::STREAM_HEADER_CAPACITY];
 
     if (!send_buffer)
@@ -189,10 +189,10 @@ namespace Handler
         {
 
           Logger.printf("Camera stream took longer than expected to send: %u ms for %u byte frame (%s) at %d dBm\n",
-                        (unsigned)send_duration_ms,
-                        (unsigned)required_space,
-                        esp_err_to_name(response),
-                        get_signal_strength());
+            (unsigned)send_duration_ms,
+            (unsigned)required_space,
+            esp_err_to_name(response),
+            get_signal_strength());
         }
       }
 
@@ -225,12 +225,12 @@ namespace Handler
 
 static httpd_uri_t uris[Frontend::COUNT + 1];
 
-static const httpd_uri_t camera_stream_uri = {.uri = "/",
+static const httpd_uri_t camera_stream_uri = { .uri = "/",
                                               .method = HTTP_GET,
                                               .handler = Handler::camera_handler,
-                                              .user_ctx = NULL};
+                                              .user_ctx = NULL };
 
-int Routes::registerAll(httpd_handle_t *server_handle, httpd_handle_t *stream_handle)
+int Routes::registerAll(httpd_handle_t* server_handle, httpd_handle_t* stream_handle)
 {
   if (Frontend::COUNT <= 0)
   {
@@ -241,28 +241,28 @@ int Routes::registerAll(httpd_handle_t *server_handle, httpd_handle_t *stream_ha
       .uri = "/metadata",
       .method = HTTP_GET,
       .handler = Handler::root_metadata_handler,
-      .user_ctx = NULL};
+      .user_ctx = NULL };
 
   for (size_t i = 0; i < Frontend::COUNT; i++)
   {
-    const Frontend::SourceFile &file = Frontend::FILES[i];
+    const Frontend::SourceFile& file = Frontend::FILES[i];
 
     uris[i + 1] = {
         .uri = file.path,
         .method = HTTP_GET,
-        .handler = [](httpd_req_t *req) -> esp_err_t
+        .handler = [](httpd_req_t* req) -> esp_err_t
         {
           if (!handle_cors(req))
             return ESP_OK;
 
-          const Frontend::SourceFile *file = static_cast<const Frontend::SourceFile *>(req->user_ctx);
+          const Frontend::SourceFile* file = static_cast<const Frontend::SourceFile*>(req->user_ctx);
 
           Logger.printf("(File [%s] requested.)\n", file->path);
           httpd_resp_set_type(req, file->content_type);
           httpd_resp_set_hdr(req, "Content-Encoding", Frontend::ENCODING);
 
           const unsigned long send_start = millis();
-          const esp_err_t res = httpd_resp_send(req, reinterpret_cast<const char *>(file->source), file->length);
+          const esp_err_t res = httpd_resp_send(req, reinterpret_cast<const char*>(file->source), file->length);
           const unsigned long send_duration = millis() - send_start;
           if (res != ESP_OK)
           {
@@ -279,12 +279,12 @@ int Routes::registerAll(httpd_handle_t *server_handle, httpd_handle_t *stream_ha
 
           return res;
         },
-        .user_ctx = const_cast<Frontend::SourceFile *>(&file)};
+        .user_ctx = const_cast<Frontend::SourceFile*>(&file) };
 
     Logger.printf("Created URI for [%s] (%s)\n", file.path, file.content_type);
   }
 
-  for (const httpd_uri_t &uri : uris)
+  for (const httpd_uri_t& uri : uris)
   {
     if (httpd_register_uri_handler(*server_handle, &uri) != ESP_OK)
     {
