@@ -10,6 +10,13 @@ pub fn ControlPanel(#[props(default)] class: String) -> Element {
   let mut estopped = context.estopped;
   let mut phase = context.phase;
 
+  let mut swap_phase = move |p: Phase| {
+    if enabled() {
+      return;
+    };
+    phase.set(p);
+  };
+
   let border_class = if estopped() { "border border-warn" } else { "" };
 
   rsx! {
@@ -25,9 +32,9 @@ pub fn ControlPanel(#[props(default)] class: String) -> Element {
       },
       div {
         class: "relative self-stretch flex flex-col justify-start items-center divide-y divide-line rounded-xl border border-line overflow-clip",
-        PhaseButton { text: "Idle", focused: phase() == Phase::Idle, onclick: move || phase.set(Phase::Idle)}
-        PhaseButton { text: "Teleoperated", focused: phase() == Phase::Teleop, onclick: move || phase.set(Phase::Teleop)}
-        PhaseButton { text: "Autonomous", focused: phase() == Phase::Auto, onclick: move || phase.set(Phase::Auto)}
+        PhaseButton { text: "Idle", focused: phase() == Phase::Idle, onclick: move || swap_phase(Phase::Idle)}
+        PhaseButton { text: "Teleoperated", focused: phase() == Phase::Teleop, onclick: move || swap_phase(Phase::Teleop)}
+        PhaseButton { text: "Autonomous", focused: phase() == Phase::Auto, onclick: move || swap_phase(Phase::Auto)}
       }
     }
   }

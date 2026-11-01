@@ -1,3 +1,9 @@
+#[cfg(feature = "desktop")]
+use dioxus::desktop::wry::dpi::PhysicalPosition;
+#[cfg(feature = "desktop")]
+use dioxus::desktop::wry::dpi::PhysicalSize;
+#[cfg(feature = "desktop")]
+use dioxus::desktop::DesktopContext;
 use dioxus::prelude::*;
 use futures_util::stream::StreamExt;
 
@@ -8,6 +14,8 @@ use rdev::listen;
 use rdev::Event as REvent;
 use rdev::EventType;
 use rdev::Key;
+
+use crate::components::BoardPanel;
 
 static TAILWIND: Asset = asset!("/assets/tailwind.css");
 static INTER: Asset = asset!("/assets/fonts/InterVariable.woff2");
@@ -20,41 +28,70 @@ enum Phase {
 }
 
 #[derive(Clone, PartialEq)]
-struct NetworkConfig {
-  ip: String,
-  port: u16,
+struct BoardMetadata {
+  ip: Signal<String>,
+  port: Signal<u16>,
 }
 
-impl NetworkConfig {
-  fn new() -> NetworkConfig {
-    NetworkConfig {
-      ip: String::from("10.0.0.2"),
-      port: 80,
+impl BoardMetadata {
+  fn new() -> Self {
+    Self {
+      ip: Signal::new(String::from("10.0.0.2")),
+      port: Signal::new(80),
     }
   }
 }
 
-#[derive(Clone, PartialEq, Copy)]
+#[derive(Clone, PartialEq)]
 struct AppContext {
-  network_config: Signal<NetworkConfig>,
+  board_metadata: BoardMetadata,
   enabled: Signal<bool>,
   estopped: Signal<bool>,
   phase: Signal<Phase>,
 }
 
+#[cfg(feature = "desktop")]
+const WINDOW_SCREEN_FRACTION: f32 = 0.70;
+
 fn main() {
   dioxus::launch(App);
 }
 
+#[cfg(feature = "desktop")]
+fn fit_window_to_monitor(window: &DesktopContext) {
+  let Some(monitor) = window.current_monitor() else {
+    return;
+  };
+  let screen = monitor.size();
+  let origin = monitor.position();
+
+  let size = PhysicalSize::new(
+    (screen.width as f32 * WINDOW_SCREEN_FRACTION) as u32,
+    (screen.height as f32 * WINDOW_SCREEN_FRACTION) as u32,
+  );
+
+  window.set_inner_size(size);
+  window.set_min_inner_size(Some(size));
+  window.set_outer_position(PhysicalPosition::new(
+    origin.x + (screen.width.saturating_sub(size.width) / 2) as i32,
+    origin.y + (screen.height.saturating_sub(size.height) / 2) as i32,
+  ));
+}
+
 #[component]
 fn App() -> Element {
-  let network_config = use_signal(|| NetworkConfig::new());
+  #[cfg(feature = "desktop")]
+  {
+    let window = dioxus::desktop::use_window();
+    use_hook(move || fit_window_to_monitor(&window));
+  }
+
   let mut enabled = use_signal(|| false);
   let mut estopped = use_signal(|| false);
   let mut phase = use_signal(|| Phase::Idle);
 
   use_context_provider(|| AppContext {
-    network_config: network_config,
+    board_metadata: BoardMetadata::new(),
     enabled: enabled,
     estopped: estopped,
     phase: phase,
@@ -97,30 +134,27 @@ fn App() -> Element {
     },
 
     div {
-      class: "relative w-screen h-screen bg-base flex flex-col justify-start items-center",
+      class: "relative flex-1 w-screen h-screen bg-base flex flex-col justify-end items-center gap-5 p-5 overflow-clip",
       div {
-        class: "relative flex-1 self-stretch flex flex-col justify-end items-center gap-5 p-5",
+        class: "relative flex flex-row justify-center items-center flex-1 self-stretch",
+        // Top left
         div {
-          class: "relative grid grid-cols-2 grid-rows-1 flex-1 self-stretch",
-          // Top left
-          div {
-            class: "relative col-start-1 col-span-1",
-
-          }
-
-          // Top right
-          div {
-            class: "relative col-start-2 col-span-1"
-          }
+          class: "relative flex-2",
         }
 
-        // Bottom
+        // Top right
         div {
-          class: "relative self-stretch col-start-1 col-span-2 row-start-2 row-span-1 flex flex-row justify-center items-center gap-5",
-          ControlPanel { class: "self-stretch" }
-          div {
-            class: "widget relative rounded-xl self-stretch flex-1"
-          }
+          class: "relative flex-1 flex flex-col justify-start items-center self-stretch",
+          BoardPanel { class: "self-stretch flex-1"}
+        }
+      }
+
+      // Bottom
+      div {
+        class: "relative self-stretch col-start-1 col-span-2 row-start-2 row-span-1 flex flex-row justify-center items-center gap-5",
+        ControlPanel { class: "self-stretch" }
+        div {
+          class: "widget relative rounded-xl self-stretch flex-1"
         }
       }
     }

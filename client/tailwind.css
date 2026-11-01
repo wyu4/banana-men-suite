@@ -12,7 +12,7 @@
   --color-accent-hover: oklch(92.1% 0.167 100.21);
   --color-on-accent: var(--color-zinc-900);
 
-  --color-ok: var(--color-lime-400);
+  --color-ok: var(--color-green-600);
   --color-warn: var(--color-amber-400);
   --color-error: var(--color-red-400);
 
@@ -21,15 +21,23 @@
 }
 
 @layer base {
+  html {
+    @apply bg-base text-txt font-sans;
+  }
+
+  body {
+    @apply overflow-clip;
+  }
+
   .widget {
     @apply bg-panel/25 rounded-xl border border-transparent;
+  }
+
+  h1 {
+    @apply font-bold;
   }
 }
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-}
-
-html {
-  @apply bg-base text-txt font-sans;
 }
