@@ -1,18 +1,33 @@
 use dioxus::prelude::*;
 
 use crate::AppContext;
+use crate::Phase;
 
 #[component]
 pub fn ControlPanel(#[props(default)] class: String) -> Element {
-  let mut enabled = use_context::<AppContext>().enabled;
+  let context = use_context::<AppContext>();
+  let mut enabled = context.enabled;
+  let mut estopped = context.estopped;
+  let mut phase = context.phase;
+
+  let border_class = if estopped() { "border border-warn" } else { "" };
 
   rsx! {
     div {
-      class: "widget relative flex flex-col justify-center items-center p-2.5 gap-2.5 {class}",
+      class: "widget relative flex flex-col justify-center items-center p-2.5 gap-2.5 {border_class} {class}",
       div {
-        class: "relative grid grid-cols-2 grid-rows-1 gap-2.5",
-        EnableButton { text: "Enable", class: "text-enabled", focused: enabled(), onclick: move || enabled.set(true) },
+        class: "relative grid grid-cols-2 grid-rows-1 rounded-xl gap-2.5",
+        EnableButton { text: "Enable", class: "text-enabled", focused: enabled(), onclick: move || {
+          estopped.set(false);
+          enabled.set(true);
+        } },
         EnableButton { text: "Disable", class: "text-disabled", focused: !enabled(), onclick: move || enabled.set(false) }
+      },
+      div {
+        class: "relative self-stretch flex flex-col justify-start items-center divide-y divide-line rounded-xl border border-line overflow-clip",
+        PhaseButton { text: "Idle", focused: phase() == Phase::Idle, onclick: move || phase.set(Phase::Idle)}
+        PhaseButton { text: "Teleoperated", focused: phase() == Phase::Teleop, onclick: move || phase.set(Phase::Teleop)}
+        PhaseButton { text: "Autonomous", focused: phase() == Phase::Auto, onclick: move || phase.set(Phase::Auto)}
       }
     }
   }
@@ -25,10 +40,38 @@ fn EnableButton(
   focused: bool,
   onclick: EventHandler,
 ) -> Element {
-  let opacity_class = if focused { "opacity-50" } else { "opacity-100" };
+  let opacity_class = if focused {
+    "opacity-50 bg-base"
+  } else {
+    "opacity-100 bg-panel"
+  };
+  rsx! {
+    span {
+      class: "relative flex rounded-xl border border-line {class} overflow-clip",
+      button {
+        class: "flex-1 self-stretch cursor-pointer text-xl p-2.5 font-bold {opacity_class}",
+        onclick: move |_| onclick.call(()),
+        {text},
+      }
+    }
+  }
+}
+
+#[component]
+fn PhaseButton(
+  #[props(default)] class: String,
+  text: String,
+  focused: bool,
+  onclick: EventHandler,
+) -> Element {
+  let opacity_class = if focused {
+    "opacity-50 bg-base"
+  } else {
+    "opacity-60 bg-panel"
+  };
   rsx! {
     button {
-      class: "cursor-pointer text-xl rounded-xl p-2.5 font-bold bg-panel {opacity_class} {class}",
+      class: "cursor-pointer self-stretch text-sm p-2.5 {opacity_class} {class}",
       onclick: move |_| onclick.call(()),
       {text},
     }

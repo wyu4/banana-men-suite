@@ -20,9 +20,9 @@
   --color-disabled: var(--color-red-400);
 }
 
-@layer utilities {
+@layer base {
   .widget {
-    @apply bg-panel/25 rounded-xl;
+    @apply bg-panel/25 rounded-xl border border-transparent;
   }
 }
 

@@ -13,6 +13,13 @@ static TAILWIND: Asset = asset!("/assets/tailwind.css");
 static INTER: Asset = asset!("/assets/fonts/InterVariable.woff2");
 
 #[derive(Clone, PartialEq)]
+enum Phase {
+  Teleop,
+  Auto,
+  Idle,
+}
+
+#[derive(Clone, PartialEq)]
 struct NetworkConfig {
   ip: String,
   port: u16,
@@ -31,6 +38,8 @@ impl NetworkConfig {
 struct AppContext {
   network_config: Signal<NetworkConfig>,
   enabled: Signal<bool>,
+  estopped: Signal<bool>,
+  phase: Signal<Phase>,
 }
 
 fn main() {
@@ -41,18 +50,29 @@ fn main() {
 fn App() -> Element {
   let network_config = use_signal(|| NetworkConfig::new());
   let mut enabled = use_signal(|| false);
+  let mut estopped = use_signal(|| false);
+  let mut phase = use_signal(|| Phase::Idle);
 
   use_context_provider(|| AppContext {
     network_config: network_config,
     enabled: enabled,
+    estopped: estopped,
+    phase: phase,
   });
 
   // E-stop
   let e_stop = use_coroutine(move |mut rx: UnboundedReceiver<()>| async move {
     while let Some(()) = rx.next().await {
+      if enabled() {
+        estopped.set(true);
+      }
+      if phase() == Phase::Auto {
+        phase.set(Phase::Idle);
+      }
       enabled.set(false);
     }
   });
+
   use_hook(move || {
     let sender = e_stop.tx();
     std::thread::spawn(move || {
