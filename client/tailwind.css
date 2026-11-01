@@ -15,8 +15,21 @@
   --color-ok: var(--color-lime-400);
   --color-warn: var(--color-amber-400);
   --color-error: var(--color-red-400);
+
+  --color-enabled: var(--color-green-400);
+  --color-disabled: var(--color-red-400);
+}
+
+@layer utilities {
+  .widget {
+    @apply bg-panel/25 rounded-xl;
+  }
+}
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 
 html {
-  @apply bg-base text-txt;
+  @apply bg-base text-txt font-sans;
 }

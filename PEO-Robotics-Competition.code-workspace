@@ -18,6 +18,7 @@
   "settings": {
     "editor.tabSize": 2,
     "C_Cpp.formatting": "vcFormat",
+    "files.autoSave": "off",
     "platformio-ide.activateProjectOnTextEditorChange": true,
     "liveServer.settings.multiRootWorkspaceName": "firmware",
     "tailwindCSS.includeLanguages": {
