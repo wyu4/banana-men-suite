@@ -16,7 +16,13 @@
     },
   ],
   "settings": {
+    "editor.tabSize": 2,
+    "C_Cpp.formatting": "vcFormat",
     "platformio-ide.activateProjectOnTextEditorChange": true,
     "liveServer.settings.multiRootWorkspaceName": "firmware",
+    "tailwindCSS.includeLanguages": {
+      "rust": "html",
+    },
+    "tailwindCSS.experimental.classRegex": ["class:\\s*\"([^\"]*)\""],
   },
 }

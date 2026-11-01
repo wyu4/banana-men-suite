@@ -3,7 +3,7 @@
 [web.app]
 
 # HTML title tag content
-title = "Banana Station"
+title = "Banana Post"
 
 # include `assets` in web platform
 [web.resource]

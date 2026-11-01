@@ -249,7 +249,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "banana-station"
+name = "banana-post"
 version = "0.1.0"
 dependencies = [
  "dioxus",
