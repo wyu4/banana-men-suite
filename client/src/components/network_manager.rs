@@ -118,6 +118,10 @@ pub fn use_board_websocket(mut metadata: BoardMetadata) -> Coroutine<SocketActio
   return ws;
 }
 
+pub fn use_board_websocket_handler() -> Coroutine<SocketAction> {
+  return use_coroutine_handle::<SocketAction>();
+}
+
 async fn attempt_connection(url: &str) -> Option<Socket> {
   match timeout(Duration::from_secs(3), connect_async(url)).await {
     Ok(res) => match res {
@@ -171,6 +175,10 @@ macro_rules! pfield {
  * 7 - total flash
  *
  * 8 - internal temp
+ *
+ * 9 - voltage
+ *
+ * 10 - max voltage
  */
 fn deserialize_metadata(metadata: &mut BoardMetadata, text: &str) {
   match text.strip_prefix("meta:") {
@@ -185,6 +193,8 @@ fn deserialize_metadata(metadata: &mut BoardMetadata, text: &str) {
         6 => metadata.flash_free.set(pfield!(v)),
         7 => metadata.flash_total.set(pfield!(v)),
         8 => metadata.temperature.set(pfield!(v)),
+        9 => metadata.voltage.set(pfield!(v)),
+        10 => metadata.max_voltage.set(pfield!(v)),
         _ => {}
       });
     }

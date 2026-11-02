@@ -1,3 +1,6 @@
+use core::fmt;
+use std::time::Duration;
+
 #[cfg(feature = "desktop")]
 use dioxus::desktop::wry::dpi::PhysicalPosition;
 #[cfg(feature = "desktop")]
@@ -5,6 +8,7 @@ use dioxus::desktop::wry::dpi::PhysicalSize;
 #[cfg(feature = "desktop")]
 use dioxus::desktop::DesktopContext;
 use dioxus::prelude::*;
+use dioxus_sdk_time::use_timeout;
 use futures_util::stream::StreamExt;
 
 mod components;
@@ -29,6 +33,23 @@ enum Phase {
 }
 
 #[derive(Clone, PartialEq, Copy)]
+enum ConnectionStatus {
+  Connected,
+  Connecting,
+  Disconnected,
+}
+
+impl fmt::Display for ConnectionStatus {
+  fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+    match self {
+      ConnectionStatus::Connected => write!(f, "Connected"),
+      ConnectionStatus::Connecting => write!(f, "Connecting..."),
+      ConnectionStatus::Disconnected => write!(f, "Disconnected"),
+    }
+  }
+}
+
+#[derive(Clone, PartialEq, Copy)]
 struct BoardMetadata {
   ip: Signal<String>,
   port: Signal<u16>,
@@ -41,6 +62,8 @@ struct BoardMetadata {
   flash_free: Signal<u64>,
   flash_total: Signal<u64>,
   temperature: Signal<f32>,
+  voltage: Signal<f32>,
+  max_voltage: Signal<f32>,
 }
 
 impl BoardMetadata {
@@ -57,6 +80,8 @@ impl BoardMetadata {
       flash_free: Signal::new(1),
       flash_total: Signal::new(1),
       temperature: Signal::new(0_f32),
+      voltage: Signal::new(0_f32),
+      max_voltage: Signal::new(12.6_f32),
     }
   }
 }
@@ -67,6 +92,7 @@ struct AppContext {
   enabled: Signal<bool>,
   estopped: Signal<bool>,
   phase: Signal<Phase>,
+  connection_status: Signal<ConnectionStatus>,
 }
 
 #[cfg(feature = "desktop")]
@@ -115,6 +141,7 @@ fn App() -> Element {
     enabled: enabled,
     estopped: estopped,
     phase: phase,
+    connection_status: Signal::new(ConnectionStatus::Disconnected),
   });
 
   // E-stop
@@ -161,6 +188,15 @@ fn App() -> Element {
   });
 
   let _ws = use_board_websocket(board_metadata);
+
+  // // Test the voltage animation
+  // let t = use_timeout(Duration::from_secs(2), move |_| {
+  //   board_metadata.voltage.set(11.3);
+  // });
+
+  // use_hook(move || {
+  //   t.action(());
+  // });
 
   rsx! {
     // Set font

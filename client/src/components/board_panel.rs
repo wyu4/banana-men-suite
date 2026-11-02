@@ -5,7 +5,10 @@ use crate::BoardMetadata;
 
 #[component]
 pub fn BoardPanel(#[props(default)] class: String) -> Element {
-  let metadata: BoardMetadata = use_context::<AppContext>().board_metadata;
+  let context = use_context::<AppContext>();
+  let metadata: BoardMetadata = context.board_metadata;
+
+  let connection_status = context.connection_status;
 
   let psram_total = (metadata.psram_total)().max(1);
   let psram_used = psram_total - (metadata.psram_free)();
@@ -15,6 +18,9 @@ pub fn BoardPanel(#[props(default)] class: String) -> Element {
 
   let flash_total = (metadata.psram_total)().max(1);
   let flash_used = flash_total - (metadata.psram_free)();
+
+  let voltage = (metadata.voltage)().max(0_f32);
+  let max_voltage = (metadata.max_voltage)().max(1_f32);
 
   let psram_used_kb = psram_used as f64 * 0.001_f64;
   let psram_total_kb = psram_total as f64 * 0.001_f64;
@@ -31,6 +37,7 @@ pub fn BoardPanel(#[props(default)] class: String) -> Element {
       class: "widget place-items-center p-2.5 {class}",
       div {
         class: "relative rounded-xl bg-black/10 h-full w-full flex flex-col justify-start items-center divide-y pt-2.5 px-2.5 gap-1.25 divide-line",
+        TableEntry {label: "Connection", text: "{connection_status}"}
         TableEntry {label: "IPv4", text: metadata.ip}
         TableEntry {label: "Primary Port", text: "{metadata.port}"}
         TableEntry {label: "Stream Port", text: "{metadata.stream_port}"}
@@ -39,7 +46,7 @@ pub fn BoardPanel(#[props(default)] class: String) -> Element {
         TableEntry {label: "Heap Use", text: "{heap_used_kb:.0} / {heap_total_kb:.0}kb ({heap_percent:.1}%)"}
         TableEntry {label: "Flash Use", text: "{flash_used_kb:.0} / {flash_total_kb:.0}kb ({flash_percent:.1}%)"}
         TableEntry {label: "Internal Temperature", text: "{metadata.temperature}°C"}
-        Battery {voltage: 11.4, maxvoltage: 12.6}
+        Battery {voltage: voltage, maxvoltage: max_voltage}
       }
     }
   }
@@ -94,6 +101,12 @@ fn Battery(voltage: f32, maxvoltage: f32) -> Element {
   };
 
   let right = (1.0 - percent) * 100.0;
+  let accent_line = if percent >= 0.2 {
+    "var(--color-line)"
+  } else {
+    "var(--color-error)"
+  };
+
   let bg_class = if percent >= 0.5 {
     "bg-ok"
   } else if percent >= 0.2 {
@@ -106,7 +119,8 @@ fn Battery(voltage: f32, maxvoltage: f32) -> Element {
     div {
       class: "relative flex-1 self-stretch flex flex-row justify-center items-center pt-1.25 pb-2.5 gap-0.5",
       div {
-        class: "relative overflow-clip flex-1 self-stretch border border-line rounded-2xl flex justify-center items-center",
+        class: "relative overflow-clip flex-1 self-stretch border transition-colors rounded-2xl flex justify-center items-center",
+        border_color: accent_line,
         p {
           class: "relative text-center font-bold text-xl rounded-xl bg-black/25 p-2.5 font-mono z-10 select-none",
           "{voltage}V"
@@ -117,7 +131,8 @@ fn Battery(voltage: f32, maxvoltage: f32) -> Element {
         }
       }
       div {
-        class: "relative w-1 h-1/5 bg-line rounded-r-full"
+        class: "relative w-1 h-1/5 transition-colors rounded-r-full",
+        background_color: accent_line
       }
     }
   }
