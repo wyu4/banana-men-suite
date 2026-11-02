@@ -124,6 +124,23 @@ fn App() -> Element {
     });
   });
 
+  // Windows fix
+  use_future(move || async move {
+    let mut keys = document::eval(
+      r#"
+      window.addEventListener("keydown", (e) => {
+        if (e.code !== "Space" || e.repeat) return;
+        const t = e.target;
+        const typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
+        if (!typing) e.preventDefault();
+        dioxus.send(null);
+      });
+      "#,
+    );
+    while keys.recv::<()>().await.is_ok() {
+      e_stop.send(());
+    }
+  });
   rsx! {
     // Set font
     Stylesheet {

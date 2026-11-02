@@ -6,7 +6,7 @@ pub fn BoardPanel(#[props(default)] class: String) -> Element {
     div {
       class: "widget place-items-center p-2.5 {class}",
       div {
-        class: "relative rounded-xl bg-black/10 h-full flex flex-col justify-start items-center divide-y pt-2.5 px-2.5 gap-1.25 divide-line",
+        class: "relative rounded-xl bg-black/10 h-full w-full flex flex-col justify-start items-center divide-y pt-2.5 px-2.5 gap-1.25 divide-line",
         TableEntry {label: "IPv4", text: "10.0.0.2"}
         TableEntry {label: "Primary Port", text: "80"}
         TableEntry {label: "Stream Port", text: "81"}
@@ -16,7 +16,7 @@ pub fn BoardPanel(#[props(default)] class: String) -> Element {
         TableEntry {label: "Flash Usage", text: "0/0"}
         TableEntry {label: "Internal Temperature", text: "33°C"}
         Battery {voltage: 11.4, maxvoltage: 12.6}
-      }
+      } 
     }
   }
 }
