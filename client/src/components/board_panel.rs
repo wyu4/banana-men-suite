@@ -16,11 +16,11 @@ pub fn BoardPanel(#[props(default)] class: String) -> Element {
   let psram_total = (metadata.psram_total)().max(1);
   let psram_used = psram_total - (metadata.psram_free)();
 
-  let heap_total = (metadata.psram_total)().max(1);
-  let heap_used = heap_total - (metadata.psram_free)();
+  let heap_total = (metadata.heap_total)().max(1);
+  let heap_used = heap_total - (metadata.heap_free)();
 
-  let flash_total = (metadata.psram_total)().max(1);
-  let flash_used = flash_total - (metadata.psram_free)();
+  let flash_total = (metadata.flash_total)().max(1);
+  let flash_used = flash_total - (metadata.flash_free)();
 
   let voltage = (metadata.voltage)().max(0_f32);
   let max_voltage = (metadata.max_voltage)().max(1_f32);
