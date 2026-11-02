@@ -8,6 +8,9 @@ edition = "2021"
 [dependencies]
 dioxus = { version = "0.7.1", features = ["router"] }
 dioxus-cameras = "0.3.2"
+dioxus-sdk-time = "0.7.0"
+tokio = { version = "1", features = ["net","time"] }   # already locked at 1.54.1
+tokio-tungstenite = "0.28"
 futures-util = "0.3.34"
 rdev = { git = "https://github.com/fufesou/rdev" }
 

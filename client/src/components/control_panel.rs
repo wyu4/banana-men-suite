@@ -21,7 +21,7 @@ pub fn ControlPanel(#[props(default)] class: String) -> Element {
 
   rsx! {
     div {
-      class: "widget relative flex flex-col justify-center items-center p-2.5 gap-2.5 {border_class} {class}",
+      class: "widget relative flex flex-col justify-center items-center p-2.5 gap-2.5 select-none {border_class} {class}",
       div {
         class: "relative grid grid-cols-2 grid-rows-1 rounded-xl gap-2.5",
         EnableButton { text: "Enable", class: "text-enabled", focused: enabled(), onclick: move || {

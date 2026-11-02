@@ -1,22 +1,46 @@
 use dioxus::prelude::*;
 
+use crate::AppContext;
+use crate::BoardMetadata;
+
 #[component]
 pub fn BoardPanel(#[props(default)] class: String) -> Element {
+  let metadata: BoardMetadata = use_context::<AppContext>().board_metadata;
+
+  let psram_total = (metadata.psram_total)().max(1);
+  let psram_used = psram_total - (metadata.psram_free)();
+
+  let heap_total = (metadata.psram_total)().max(1);
+  let heap_used = heap_total - (metadata.psram_free)();
+
+  let flash_total = (metadata.psram_total)().max(1);
+  let flash_used = flash_total - (metadata.psram_free)();
+
+  let psram_used_kb = psram_used as f64 * 0.001_f64;
+  let psram_total_kb = psram_total as f64 * 0.001_f64;
+  let psram_percent = (psram_used as f64) / (psram_total as f64) * 100_f64;
+  let heap_used_kb = heap_used as f64 * 0.001_f64;
+  let heap_total_kb = heap_total as f64 * 0.001_f64;
+  let heap_percent = (heap_used_kb as f64) / (heap_total_kb as f64) * 100_f64;
+  let flash_used_kb = flash_used as f64 * 0.001_f64;
+  let flash_total_kb = flash_total as f64 * 0.001_f64;
+  let flash_percent = (flash_used_kb as f64) / (flash_total_kb as f64) * 100_f64;
+
   rsx! {
     div {
       class: "widget place-items-center p-2.5 {class}",
       div {
         class: "relative rounded-xl bg-black/10 h-full w-full flex flex-col justify-start items-center divide-y pt-2.5 px-2.5 gap-1.25 divide-line",
-        TableEntry {label: "IPv4", text: "10.0.0.2"}
-        TableEntry {label: "Primary Port", text: "80"}
-        TableEntry {label: "Stream Port", text: "81"}
-        TableEntry {label: "Stream Interval", text: "100ms"}
-        TableEntry {label: "PSRAM Usage", text: "0/0"}
-        TableEntry {label: "Heap Usage", text: "0/0"}
-        TableEntry {label: "Flash Usage", text: "0/0"}
-        TableEntry {label: "Internal Temperature", text: "33°C"}
+        TableEntry {label: "IPv4", text: metadata.ip}
+        TableEntry {label: "Primary Port", text: "{metadata.port}"}
+        TableEntry {label: "Stream Port", text: "{metadata.stream_port}"}
+        TableEntry {label: "Stream Interval", text: "{metadata.stream_interval_ms}ms"}
+        TableEntry {label: "PSRAM Use", text: "{psram_used_kb:.0} / {psram_total_kb:.0}kb ({psram_percent:.1}%)"}
+        TableEntry {label: "Heap Use", text: "{heap_used_kb:.0} / {heap_total_kb:.0}kb ({heap_percent:.1}%)"}
+        TableEntry {label: "Flash Use", text: "{flash_used_kb:.0} / {flash_total_kb:.0}kb ({flash_percent:.1}%)"}
+        TableEntry {label: "Internal Temperature", text: "{metadata.temperature}°C"}
         Battery {voltage: 11.4, maxvoltage: 12.6}
-      } 
+      }
     }
   }
 }
@@ -25,12 +49,13 @@ pub fn BoardPanel(#[props(default)] class: String) -> Element {
 fn TableEntry(label: String, text: String) -> Element {
   rsx! {
     div {
-      class: "flex flex-row justify-start items-start text-sm gap-2.5 pb-1.25 self-stretch text-txt-muted",
+      class: "flex flex-row justify-start items-center text-sm gap-2.5 pb-1.25 self-stretch text-txt-muted",
       h1 {
+        class: "select-none",
         "{label}:"
       },
       p {
-        class: "font-mono",
+        class: "font-mono text-xs",
         {text}
       }
     }
@@ -79,15 +104,15 @@ fn Battery(voltage: f32, maxvoltage: f32) -> Element {
 
   rsx! {
     div {
-      class: "relative flex-1 self-stretch flex flex-row justify-center items-center p-2.5 gap-0.5",
+      class: "relative flex-1 self-stretch flex flex-row justify-center items-center pt-1.25 pb-2.5 gap-0.5",
       div {
         class: "relative overflow-clip flex-1 self-stretch border border-line rounded-2xl flex justify-center items-center",
         p {
-          class: "relative text-center font-bold text-xl rounded-xl bg-black/25 p-2.5 font-mono z-10",
+          class: "relative text-center font-bold text-xl rounded-xl bg-black/25 p-2.5 font-mono z-10 select-none",
           "{voltage}V"
         }
         div {
-          class: "absolute left-0 top-0 bottom-0 {bg_class} transition-[right] z-5",
+          class: "absolute left-0 top-0 bottom-0 {bg_class} transition-[right,background-color] z-5",
           right: "{right}%"
         }
       }

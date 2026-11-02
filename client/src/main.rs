@@ -9,28 +9,38 @@ use futures_util::stream::StreamExt;
 
 mod components;
 use components::ControlPanel;
-use components::NetworkManager;
 use rdev::listen;
 use rdev::Event as REvent;
 use rdev::EventType;
 use rdev::Key;
 
+use crate::components::use_board_websocket;
 use crate::components::BoardPanel;
+use crate::components::CameraPanel;
 
 static TAILWIND: Asset = asset!("/assets/tailwind.css");
 static INTER: Asset = asset!("/assets/fonts/InterVariable.woff2");
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone, PartialEq, Copy)]
 enum Phase {
   Teleop,
   Auto,
   Idle,
 }
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone, PartialEq, Copy)]
 struct BoardMetadata {
   ip: Signal<String>,
   port: Signal<u16>,
+  stream_port: Signal<u16>,
+  stream_interval_ms: Signal<u16>,
+  psram_free: Signal<u64>,
+  psram_total: Signal<u64>,
+  heap_free: Signal<u64>,
+  heap_total: Signal<u64>,
+  flash_free: Signal<u64>,
+  flash_total: Signal<u64>,
+  temperature: Signal<f32>,
 }
 
 impl BoardMetadata {
@@ -38,11 +48,20 @@ impl BoardMetadata {
     Self {
       ip: Signal::new(String::from("10.0.0.2")),
       port: Signal::new(80),
+      stream_port: Signal::new(81),
+      stream_interval_ms: Signal::new(100),
+      psram_free: Signal::new(1),
+      psram_total: Signal::new(1),
+      heap_free: Signal::new(1),
+      heap_total: Signal::new(1),
+      flash_free: Signal::new(1),
+      flash_total: Signal::new(1),
+      temperature: Signal::new(0_f32),
     }
   }
 }
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone, PartialEq, Copy)]
 struct AppContext {
   board_metadata: BoardMetadata,
   enabled: Signal<bool>,
@@ -89,9 +108,10 @@ fn App() -> Element {
   let mut enabled = use_signal(|| false);
   let mut estopped = use_signal(|| false);
   let mut phase = use_signal(|| Phase::Idle);
+  let board_metadata = use_hook(BoardMetadata::new);
 
   use_context_provider(|| AppContext {
-    board_metadata: BoardMetadata::new(),
+    board_metadata: board_metadata,
     enabled: enabled,
     estopped: estopped,
     phase: phase,
@@ -109,7 +129,6 @@ fn App() -> Element {
       enabled.set(false);
     }
   });
-
   use_hook(move || {
     let sender = e_stop.tx();
     std::thread::spawn(move || {
@@ -123,7 +142,6 @@ fn App() -> Element {
       }
     });
   });
-
   // Windows fix
   use_future(move || async move {
     let mut keys = document::eval(
@@ -141,6 +159,9 @@ fn App() -> Element {
       e_stop.send(());
     }
   });
+
+  let _ws = use_board_websocket(board_metadata);
+
   rsx! {
     // Set font
     Stylesheet {
@@ -153,10 +174,11 @@ fn App() -> Element {
     div {
       class: "relative flex-1 w-screen h-screen bg-base flex flex-col justify-end items-center gap-5 p-5 overflow-clip",
       div {
-        class: "relative flex flex-row justify-center items-center flex-1 self-stretch",
+        class: "relative flex flex-row justify-center items-center flex-1 self-stretch gap-5",
         // Top left
         div {
-          class: "relative flex-2",
+          class: "relative flex-2 self-stretch flex flex-col justify-start items-center",
+          CameraPanel { class: "self-stretch flex-1" }
         }
 
         // Top right

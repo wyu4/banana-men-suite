@@ -1,16 +1,193 @@
+use std::time::Duration;
+
 use dioxus::prelude::*;
+use futures_util::future::pending;
+use futures_util::pin_mut;
+use futures_util::select;
+use futures_util::FutureExt;
+use futures_util::SinkExt;
+use futures_util::StreamExt;
+use tokio::net::TcpStream;
+use tokio::time::sleep;
+use tokio::time::timeout;
+use tokio_tungstenite::connect_async;
+use tokio_tungstenite::tungstenite::Message;
+use tokio_tungstenite::MaybeTlsStream;
+use tokio_tungstenite::WebSocketStream;
 
-use crate::AppContext;
+use crate::BoardMetadata;
 
-#[component]
-pub fn NetworkManager() -> Element {
-  let config = use_context::<AppContext>().board_metadata;
-  rsx! {
-    div {
-      class: "relative flex flex-col p-5 gap-5",
-      p {
-        "IP set to: [{config.ip.read()}]"
+type Socket = WebSocketStream<MaybeTlsStream<TcpStream>>;
+pub enum SocketAction {
+  Connect(String),
+  Send(String),
+}
+
+enum SocketEvent {
+  Incoming(Option<Result<Message, tokio_tungstenite::tungstenite::Error>>),
+  Action(Option<SocketAction>),
+  Retry(),
+}
+
+pub fn use_board_websocket(mut metadata: BoardMetadata) -> Coroutine<SocketAction> {
+  let ws = use_coroutine(
+    move |mut receiver: UnboundedReceiver<SocketAction>| async move {
+      let mut socket: Option<Socket> = None;
+      let mut ws_url: Option<String> = None;
+
+      loop {
+        let event = {
+          let should_retry = socket.is_none() && ws_url.is_some();
+
+          let incoming = async {
+            match socket.as_mut() {
+              Some(s) => s.next().await,
+              None => pending().await,
+            }
+          }
+          .fuse();
+
+          let action = receiver.next().fuse();
+          let retry = async {
+            if should_retry {
+              sleep(Duration::from_secs(5)).await;
+            } else {
+              pending::<()>().await;
+            }
+          }
+          .fuse();
+          pin_mut!(incoming, action, retry);
+          select! {
+            m = incoming => SocketEvent::Incoming(m),
+            c = action => SocketEvent::Action(c),
+            _ = retry => SocketEvent::Retry()
+          }
+        };
+
+        match event {
+          SocketEvent::Incoming(Some(Ok(Message::Text(text)))) => {
+            handle_message(&mut metadata, text.as_str());
+          }
+          SocketEvent::Incoming(Some(Ok(Message::Close(_)))) | SocketEvent::Incoming(None) => {
+            println!("socket closed by board");
+            socket = None;
+          }
+          SocketEvent::Incoming(Some(Err(e))) => {
+            eprintln!("socket error: {e}");
+            socket = None;
+          }
+          SocketEvent::Incoming(Some(Ok(_))) => {}
+          SocketEvent::Action(Some(SocketAction::Connect(url))) => {
+            if let Some(mut old) = socket.take() {
+              let _ = old.close(None).await;
+            }
+
+            socket = attempt_connection(url.as_str()).await;
+
+            ws_url = Some(url);
+          }
+
+          SocketEvent::Action(Some(SocketAction::Send(content))) => {
+            if let Some(s) = socket.as_mut() {
+              if let Err(e) = s.send(Message::text(content)).await {
+                eprintln!("Failed to send text through websocket: {e}");
+                socket = None;
+              }
+            }
+          }
+          SocketEvent::Action(None) => break,
+          SocketEvent::Retry() => {
+            if ws_url.is_none() {
+              continue;
+            };
+            socket = attempt_connection(ws_url.clone().unwrap().as_str()).await;
+          }
+        }
       }
+    },
+  );
+
+  use_effect(move || {
+    ws.send(SocketAction::Connect(format!(
+      "ws://{}:{}",
+      (metadata.ip)(),
+      (metadata.port)()
+    )));
+  });
+
+  return ws;
+}
+
+async fn attempt_connection(url: &str) -> Option<Socket> {
+  match timeout(Duration::from_secs(3), connect_async(url)).await {
+    Ok(res) => match res {
+      Ok((s, _)) => {
+        println!("Connected to {url}.");
+        return Some(s);
+      }
+      Err(e) => {
+        eprintln!("Could not connect to websocket {url}: {e}");
+        return None;
+      }
+    },
+    Err(e) => {
+      eprintln!("Timed out while connecting to websocket {url}: {e}");
+      return None;
     }
+  }
+}
+
+fn handle_message(metadata: &mut BoardMetadata, text: &str) {
+  if text.starts_with("meta") {
+    deserialize_metadata(metadata, text);
+  }
+}
+
+macro_rules! pfield {
+  ($slice:ident) => {
+    $slice.parse().unwrap_or_default()
+  };
+}
+
+/**
+ * Numbers/Strings seperated by colons
+ *
+ * (stripped index) - Type
+ *
+ * 0 - Stream Port
+ *
+ * 1 - Stream Interval
+ *
+ * 2 - free psram
+ *
+ * 3 - total psram
+ *
+ * 4 - free heap
+ *
+ * 5 - total heap
+ *
+ * 6 - free flash
+ *
+ * 7 - total flash
+ *
+ * 8 - internal temp
+ */
+fn deserialize_metadata(metadata: &mut BoardMetadata, text: &str) {
+  match text.strip_prefix("meta:") {
+    Some(value) => {
+      value.split(":").enumerate().for_each(|(i, v)| match i {
+        0 => metadata.stream_port.set(pfield!(v)),
+        1 => metadata.stream_interval_ms.set(pfield!(v)),
+        2 => metadata.psram_free.set(pfield!(v)),
+        3 => metadata.psram_total.set(pfield!(v)),
+        4 => metadata.heap_free.set(pfield!(v)),
+        5 => metadata.heap_total.set(pfield!(v)),
+        6 => metadata.flash_free.set(pfield!(v)),
+        7 => metadata.flash_total.set(pfield!(v)),
+        8 => metadata.temperature.set(pfield!(v)),
+        _ => {}
+      });
+    }
+    None => return,
   }
 }

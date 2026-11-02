@@ -11,28 +11,44 @@ const BoardWidget = forwardRef<
       ref={fr}
       className="relative flex flex-col bg-card rounded-xl p-5 gap-2 justify-center items-center w-[30rem] overflow-clip"
     >
-      <Entry name="Main Port" value={metadata ? `PORT ${metadata.serverPort}` : "..."} />
+      <Entry
+        name="Main Port"
+        value={metadata ? `PORT ${metadata.serverPort}` : "..."}
+      />
       <Line />
-      <Entry name="Stream Port" value={metadata ? `PORT ${metadata.streamPort}` : "..."} />
+      <Entry
+        name="Stream Port"
+        value={metadata ? `PORT ${metadata.streamPort}` : "..."}
+      />
       <Line />
       <Entry
         name="Board Temperature"
-        value={metadata ? `${metadata.temperatureCelsius} C°` : "..."}
+        value={metadata ? `${metadata.temperatureCelsius} °C` : "..."}
       />
       <Line />
       <Entry
         name="PSRAM Usage"
-        value={metadata ? formatUsage(metadata.freePSRAM, metadata.totalPSRAM) : "..."}
+        value={
+          metadata
+            ? formatUsage(metadata.freePSRAM, metadata.totalPSRAM)
+            : "..."
+        }
       />
       <Line />
       <Entry
         name="Heap Usage"
-        value={metadata ? formatUsage(metadata.freeHeap, metadata.totalHeap) : "..."}
+        value={
+          metadata ? formatUsage(metadata.freeHeap, metadata.totalHeap) : "..."
+        }
       />
       <Line />
       <Entry
         name="Flash Usage"
-        value={metadata ? formatUsage(metadata.freeFlash, metadata.totalFlash) : "..."}
+        value={
+          metadata
+            ? formatUsage(metadata.freeFlash, metadata.totalFlash)
+            : "..."
+        }
       />
     </div>
   );
