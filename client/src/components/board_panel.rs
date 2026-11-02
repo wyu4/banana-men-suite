@@ -1,0 +1,139 @@
+use dioxus::prelude::*;
+
+use crate::AppContext;
+use crate::BoardMetadata;
+
+#[component]
+pub fn BoardPanel(#[props(default)] class: String) -> Element {
+  let context = use_context::<AppContext>();
+  let metadata: BoardMetadata = context.board_metadata;
+
+  let connection_status = context.connection_status;
+
+  let psram_total = (metadata.psram_total)().max(1);
+  let psram_used = psram_total - (metadata.psram_free)();
+
+  let heap_total = (metadata.psram_total)().max(1);
+  let heap_used = heap_total - (metadata.psram_free)();
+
+  let flash_total = (metadata.psram_total)().max(1);
+  let flash_used = flash_total - (metadata.psram_free)();
+
+  let voltage = (metadata.voltage)().max(0_f32);
+  let max_voltage = (metadata.max_voltage)().max(1_f32);
+
+  let psram_used_kb = psram_used as f64 * 0.001_f64;
+  let psram_total_kb = psram_total as f64 * 0.001_f64;
+  let psram_percent = (psram_used as f64) / (psram_total as f64) * 100_f64;
+  let heap_used_kb = heap_used as f64 * 0.001_f64;
+  let heap_total_kb = heap_total as f64 * 0.001_f64;
+  let heap_percent = (heap_used_kb as f64) / (heap_total_kb as f64) * 100_f64;
+  let flash_used_kb = flash_used as f64 * 0.001_f64;
+  let flash_total_kb = flash_total as f64 * 0.001_f64;
+  let flash_percent = (flash_used_kb as f64) / (flash_total_kb as f64) * 100_f64;
+
+  rsx! {
+    div {
+      class: "widget place-items-center p-2.5 {class}",
+      div {
+        class: "relative rounded-xl bg-black/10 h-full w-full flex flex-col justify-start items-center divide-y pt-2.5 px-2.5 gap-1.25 divide-line",
+        TableEntry {label: "Connection", text: "{connection_status}"}
+        TableEntry {label: "IPv4", text: metadata.ip}
+        TableEntry {label: "Primary Port", text: "{metadata.port}"}
+        TableEntry {label: "Stream Port", text: "{metadata.stream_port}"}
+        TableEntry {label: "Stream Interval", text: "{metadata.stream_interval_ms}ms"}
+        TableEntry {label: "PSRAM Use", text: "{psram_used_kb:.0} / {psram_total_kb:.0}kb ({psram_percent:.1}%)"}
+        TableEntry {label: "Heap Use", text: "{heap_used_kb:.0} / {heap_total_kb:.0}kb ({heap_percent:.1}%)"}
+        TableEntry {label: "Flash Use", text: "{flash_used_kb:.0} / {flash_total_kb:.0}kb ({flash_percent:.1}%)"}
+        TableEntry {label: "Internal Temperature", text: "{metadata.temperature}°C"}
+        Battery {voltage: voltage, maxvoltage: max_voltage}
+      }
+    }
+  }
+}
+
+#[component]
+fn TableEntry(label: String, text: String) -> Element {
+  rsx! {
+    div {
+      class: "flex flex-row justify-start items-center text-sm gap-2.5 pb-1.25 self-stretch text-txt-muted",
+      h1 {
+        class: "select-none",
+        "{label}:"
+      },
+      p {
+        class: "font-mono text-xs",
+        {text}
+      }
+    }
+  }
+}
+
+#[component]
+fn Battery(voltage: f32, maxvoltage: f32) -> Element {
+  let VOLTAGE_CURVE: [(f32, f32); 11] = [
+    (3.27, 0.00),
+    (3.61, 0.05),
+    (3.69, 0.10),
+    (3.71, 0.15),
+    (3.73, 0.20),
+    (3.77, 0.30),
+    (3.79, 0.40),
+    (3.84, 0.50),
+    (3.87, 0.60),
+    (3.95, 0.70),
+    (4.20, 1.00),
+  ];
+
+  let cells = (maxvoltage / 4.2).round().max(1.0);
+  let per_cell_voltage = voltage / cells;
+  let percent = match VOLTAGE_CURVE
+    .iter()
+    .position(|&(v, _)| per_cell_voltage < v)
+  {
+    Some(0) => 0.0,
+    None => 1.0,
+    Some(i) => {
+      let (v0, p0) = VOLTAGE_CURVE[i - 1];
+      let (v1, p1) = VOLTAGE_CURVE[i];
+      p0 + (per_cell_voltage - v0) / (v1 - v0) * (p1 - p0)
+    }
+  };
+
+  let right = (1.0 - percent) * 100.0;
+  let accent_line = if percent >= 0.2 {
+    "var(--color-line)"
+  } else {
+    "var(--color-error)"
+  };
+
+  let bg_class = if percent >= 0.5 {
+    "bg-ok"
+  } else if percent >= 0.2 {
+    "bg-warn"
+  } else {
+    "bg-error"
+  };
+
+  rsx! {
+    div {
+      class: "relative flex-1 self-stretch flex flex-row justify-center items-center pt-1.25 pb-2.5 gap-0.5",
+      div {
+        class: "relative overflow-clip flex-1 self-stretch border transition-colors rounded-2xl flex justify-center items-center",
+        border_color: accent_line,
+        p {
+          class: "relative text-center font-bold text-xl rounded-xl bg-black/25 p-2.5 font-mono z-10 select-none",
+          "{voltage}V"
+        }
+        div {
+          class: "absolute left-0 top-0 bottom-0 {bg_class} transition-[right,background-color] z-5",
+          right: "{right}%"
+        }
+      }
+      div {
+        class: "relative w-1 h-1/5 transition-colors rounded-r-full",
+        background_color: accent_line
+      }
+    }
+  }
+}
