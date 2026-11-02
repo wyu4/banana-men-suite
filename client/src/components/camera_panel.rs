@@ -46,9 +46,9 @@ pub fn CameraPanel(#[props(default)] class: String) -> Element {
     div {
       class: "relative widget flex flex-col justify-center items-center p-2.5 gap-2.5 {class}",
       div {
-        class: "relative self-stretch flex-1 flex flex-col justify-center items-center bg-black/10 rounded-xl overflow-clip",
+        class: "relative self-stretch bg-black flex-1 flex flex-col justify-center items-center rounded-md overflow-clip",
         if let Some(src) = frame_src() {
-          img { class: "h-full w-auto rounded-md", draggable: false, src, alt: "Stream" }
+          img { class: "h-full w-auto", draggable: false, src, alt: "Stream" }
         }
       }
       div {
