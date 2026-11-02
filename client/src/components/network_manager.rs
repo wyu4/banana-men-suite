@@ -109,7 +109,7 @@ pub fn use_board_websocket(mut metadata: BoardMetadata) -> Coroutine<SocketActio
 
   use_effect(move || {
     ws.send(SocketAction::Connect(format!(
-      "ws://{}:{}",
+      "ws://{}:{}/socket",
       (metadata.ip)(),
       (metadata.port)()
     )));
@@ -142,6 +142,7 @@ async fn attempt_connection(url: &str) -> Option<Socket> {
 }
 
 fn handle_message(metadata: &mut BoardMetadata, text: &str) {
+  println!("Received websocket message: \"{text}\"");
   if text.starts_with("meta") {
     deserialize_metadata(metadata, text);
   }

@@ -1,5 +1,7 @@
 use dioxus::prelude::*;
+use futures_util::SinkExt;
 
+use crate::components::network_manager::{use_board_websocket_handler, SocketAction};
 use crate::AppContext;
 use crate::Phase;
 
@@ -18,6 +20,22 @@ pub fn ControlPanel(#[props(default)] class: String) -> Element {
   };
 
   let border_class = if estopped() { "border border-warn" } else { "" };
+
+  let ws = use_board_websocket_handler();
+  use_resource(move || async move {
+    let mut ws_sender = ws.tx();
+    let str_phase = match phase.peek().clone() {
+      Phase::Auto => "auto",
+      Phase::Idle => "idle",
+      Phase::Teleop => "teleop",
+    };
+    let str_enabled = if enabled() { "1" } else { "0" };
+
+    let content = format!("robotstate:{}:{}", str_enabled, str_phase);
+
+    println!("Sending [{content}] to board.");
+    let _ = ws_sender.send(SocketAction::Send(content.into())).await;
+  });
 
   rsx! {
     div {

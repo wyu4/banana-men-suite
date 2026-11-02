@@ -42,9 +42,9 @@ pub fn BoardPanel(#[props(default)] class: String) -> Element {
         TableEntry {label: "Primary Port", text: "{metadata.port}"}
         TableEntry {label: "Stream Port", text: "{metadata.stream_port}"}
         TableEntry {label: "Stream Interval", text: "{metadata.stream_interval_ms}ms"}
-        TableEntry {label: "PSRAM Use", text: "{psram_used_kb:.0} / {psram_total_kb:.0}kb ({psram_percent:.1}%)"}
-        TableEntry {label: "Heap Use", text: "{heap_used_kb:.0} / {heap_total_kb:.0}kb ({heap_percent:.1}%)"}
-        TableEntry {label: "Flash Use", text: "{flash_used_kb:.0} / {flash_total_kb:.0}kb ({flash_percent:.1}%)"}
+        TableEntry {label: "PSRAM Use", text: "{psram_used_kb:.1}/{psram_total_kb:.1}kb ({psram_percent:.1}%)"}
+        TableEntry {label: "Heap Use", text: "{heap_used_kb:.1}/{heap_total_kb:.1}kb ({heap_percent:.1}%)"}
+        TableEntry {label: "Flash Use", text: "{flash_used_kb:.1}/{flash_total_kb:.1}kb ({flash_percent:.1}%)"}
         TableEntry {label: "Internal Temperature", text: "{metadata.temperature}°C"}
         Battery {voltage: voltage, maxvoltage: max_voltage}
       }
@@ -56,13 +56,13 @@ pub fn BoardPanel(#[props(default)] class: String) -> Element {
 fn TableEntry(label: String, text: String) -> Element {
   rsx! {
     div {
-      class: "flex flex-row justify-start items-center text-sm gap-2.5 pb-1.25 self-stretch text-txt-muted",
+      class: "flex flex-row justify-start items-start text-xs gap-2.5 pb-1.25 self-stretch text-txt-muted",
       h1 {
         class: "select-none",
         "{label}:"
       },
       p {
-        class: "font-mono text-xs",
+        class: "font-mono",
         {text}
       }
     }
