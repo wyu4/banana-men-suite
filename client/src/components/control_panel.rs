@@ -2,8 +2,8 @@ use dioxus::prelude::*;
 use futures_util::SinkExt;
 
 use crate::components::network_manager::{use_board_websocket_handler, SocketAction};
-use crate::AppContext;
 use crate::Phase;
+use crate::{AppContext, ConnectionStatus};
 
 #[component]
 pub fn ControlPanel(#[props(default)] class: String) -> Element {
@@ -11,6 +11,7 @@ pub fn ControlPanel(#[props(default)] class: String) -> Element {
   let mut enabled = context.enabled;
   let mut estopped = context.estopped;
   let mut phase = context.phase;
+  let connection_state = context.connection_status;
 
   let mut swap_phase = move |p: Phase| {
     if enabled() {
@@ -37,6 +38,11 @@ pub fn ControlPanel(#[props(default)] class: String) -> Element {
     let _ = ws_sender.send(SocketAction::Send(content.into())).await;
   });
 
+  use_effect(move || {
+    let _ = connection_state();
+    enabled.set(false);
+  });
+
   rsx! {
     div {
       class: "widget relative flex flex-col justify-center items-center p-2.5 gap-2.5 select-none {border_class} {class}",
@@ -45,8 +51,8 @@ pub fn ControlPanel(#[props(default)] class: String) -> Element {
         EnableButton { text: "Enable", class: "text-enabled", focused: enabled(), onclick: move || {
           estopped.set(false);
           enabled.set(true);
-        } },
-        EnableButton { text: "Disable", class: "text-disabled", focused: !enabled(), onclick: move || enabled.set(false) }
+        }, enabled: connection_state() == ConnectionStatus::Connected },
+        EnableButton { text: "Disable", class: "text-disabled", focused: !enabled(), onclick: move || enabled.set(false), enabled: true }
       },
       div {
         class: "relative self-stretch flex flex-col justify-start items-center divide-y divide-line rounded-xl border border-line overflow-clip",
@@ -64,6 +70,7 @@ fn EnableButton(
   text: String,
   focused: bool,
   onclick: EventHandler,
+  enabled: bool,
 ) -> Element {
   let opacity_class = if focused {
     "opacity-50 bg-base"
@@ -75,7 +82,12 @@ fn EnableButton(
       class: "relative flex rounded-xl border border-line {class} overflow-clip",
       button {
         class: "flex-1 self-stretch cursor-pointer text-xl p-2.5 font-bold {opacity_class}",
-        onclick: move |_| onclick.call(()),
+        onclick: move |_| {
+          if enabled {
+            onclick.call(());
+          }
+        },
+
         {text},
       }
     }

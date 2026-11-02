@@ -74,12 +74,14 @@ pub fn use_board_websocket(
             handle_message(&mut metadata, text.as_str());
           }
           SocketEvent::Incoming(Some(Ok(Message::Close(_)))) | SocketEvent::Incoming(None) => {
-            println!("socket closed by board");
+            println!("Socket closed by board");
             socket = None;
+            connection.set(ConnectionStatus::Disconnected);
           }
           SocketEvent::Incoming(Some(Err(e))) => {
             eprintln!("socket error: {e}");
             socket = None;
+            connection.set(ConnectionStatus::Failed);
           }
           SocketEvent::Incoming(Some(Ok(_))) => {}
           SocketEvent::Action(Some(SocketAction::Connect(url))) => {
@@ -214,7 +216,7 @@ fn deserialize_metadata(metadata: &mut BoardMetadata, text: &str) {
   match text.strip_prefix("meta:") {
     Some(value) => {
       value.split(":").enumerate().for_each(|(i, v)| match i {
-        0 => metadata.stream_port.set(pfield!(v)),
+        0 => metadata.stream_port.set(String::from(v)),
         1 => metadata.stream_interval_ms.set(pfield!(v)),
         2 => metadata.psram_free.set(pfield!(v)),
         3 => metadata.psram_total.set(pfield!(v)),

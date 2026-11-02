@@ -1,5 +1,4 @@
 use core::fmt;
-use std::time::Duration;
 
 #[cfg(feature = "desktop")]
 use dioxus::desktop::wry::dpi::PhysicalPosition;
@@ -8,7 +7,6 @@ use dioxus::desktop::wry::dpi::PhysicalSize;
 #[cfg(feature = "desktop")]
 use dioxus::desktop::DesktopContext;
 use dioxus::prelude::*;
-use dioxus_sdk_time::use_timeout;
 use futures_util::stream::StreamExt;
 
 mod components;
@@ -21,6 +19,7 @@ use rdev::Key;
 use crate::components::use_board_websocket;
 use crate::components::BoardPanel;
 use crate::components::CameraPanel;
+use crate::components::SettingsPanel;
 
 static TAILWIND: Asset = asset!("/assets/tailwind.css");
 static INTER: Asset = asset!("/assets/fonts/InterVariable.woff2");
@@ -56,8 +55,8 @@ impl fmt::Display for ConnectionStatus {
 #[derive(Clone, PartialEq, Copy)]
 struct BoardMetadata {
   ip: Signal<String>,
-  port: Signal<u16>,
-  stream_port: Signal<u16>,
+  port: Signal<String>,
+  stream_port: Signal<String>,
   stream_interval_ms: Signal<u16>,
   psram_free: Signal<u64>,
   psram_total: Signal<u64>,
@@ -74,9 +73,9 @@ impl BoardMetadata {
   fn new() -> Self {
     Self {
       ip: Signal::new(String::from("10.0.0.2")),
-      port: Signal::new(80),
-      stream_port: Signal::new(81),
-      stream_interval_ms: Signal::new(100),
+      port: Signal::new(String::from("80")),
+      stream_port: Signal::new(String::from("unknown")),
+      stream_interval_ms: Signal::new(0),
       psram_free: Signal::new(1),
       psram_total: Signal::new(1),
       heap_free: Signal::new(1),
@@ -97,6 +96,7 @@ struct AppContext {
   estopped: Signal<bool>,
   phase: Signal<Phase>,
   connection_status: Signal<ConnectionStatus>,
+  settings_open: Signal<bool>,
 }
 
 #[cfg(feature = "desktop")]
@@ -138,7 +138,8 @@ fn App() -> Element {
   let mut enabled = use_signal(|| false);
   let mut estopped = use_signal(|| false);
   let mut phase = use_signal(|| Phase::Idle);
-  let mut connection = use_signal(|| ConnectionStatus::Connecting);
+  let connection = use_signal(|| ConnectionStatus::Connecting);
+  let settings_open = use_signal(|| false);
   let board_metadata = use_hook(BoardMetadata::new);
 
   use_context_provider(|| AppContext {
@@ -147,6 +148,7 @@ fn App() -> Element {
     estopped: estopped,
     phase: phase,
     connection_status: connection,
+    settings_open: settings_open,
   });
 
   // E-stop
@@ -235,6 +237,14 @@ fn App() -> Element {
         ControlPanel { class: "self-stretch" }
         div {
           class: "widget relative rounded-xl self-stretch flex-1"
+        }
+      }
+
+      // Settings
+      if settings_open() == true {
+        div {
+          class: "absolute w-full h-full bg-black/50 backdrop-blur-xs flex flex-col justify-center items-center p-5 z-10",
+          SettingsPanel{}
         }
       }
     }

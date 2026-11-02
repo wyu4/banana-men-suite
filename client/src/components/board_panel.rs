@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+use dioxus_icons::lucide::Cog;
 
 use crate::AppContext;
 use crate::BoardMetadata;
@@ -7,6 +8,8 @@ use crate::BoardMetadata;
 pub fn BoardPanel(#[props(default)] class: String) -> Element {
   let context = use_context::<AppContext>();
   let metadata: BoardMetadata = context.board_metadata;
+
+  let mut settings_open = context.settings_open;
 
   let connection_status = context.connection_status;
 
@@ -37,9 +40,17 @@ pub fn BoardPanel(#[props(default)] class: String) -> Element {
       class: "widget place-items-center p-2.5 {class}",
       div {
         class: "relative rounded-xl bg-black/10 h-full w-full flex flex-col justify-start items-center divide-y pt-2.5 px-2.5 gap-1.25 divide-line",
+        div {
+          class: "relative self-stretch pb-2.5 flex flex-row-reverse justify-start items-center",
+          button {
+            class: "aspect-square cursor-pointer",
+            onclick: move |_| settings_open.set(true),
+            Cog{ size: 20, stroke_width: 2 }
+          }
+        }
         TableEntry {label: "Connection", text: "{connection_status}"}
-        TableEntry {label: "IPv4", text: metadata.ip}
-        TableEntry {label: "Primary Port", text: "{metadata.port}"}
+        TableEntry {label: "IP Address*", text: metadata.ip}
+        TableEntry {label: "Primary Port*", text: "{metadata.port}"}
         TableEntry {label: "Stream Port", text: "{metadata.stream_port}"}
         TableEntry {label: "Stream Interval", text: "{metadata.stream_interval_ms}ms"}
         TableEntry {label: "PSRAM Use", text: "{psram_used_kb:.1}/{psram_total_kb:.1}kb ({psram_percent:.1}%)"}
