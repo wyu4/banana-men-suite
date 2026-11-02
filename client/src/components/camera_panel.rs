@@ -2,10 +2,10 @@ use std::time::Duration;
 
 use base64::{engine::general_purpose::STANDARD, Engine};
 use dioxus::{prelude::*, Ok};
-use futures_util::StreamExt;
+use futures_util::{join, StreamExt};
 use tokio::time::{self, sleep};
 
-use crate::AppContext;
+use crate::{AppContext, ConnectionStatus};
 
 const REFRESH_INTERVAL_MS: u64 = 5000;
 const TIMEOUT_INTERVAL_MS: u64 = 2000;
@@ -19,16 +19,24 @@ enum StreamState {
 
 #[component]
 pub fn CameraPanel(#[props(default)] class: String) -> Element {
-  let metadata = use_context::<AppContext>().board_metadata;
-  let mut stream_state = use_signal(|| StreamState::Connecting);
+  let context = use_context::<AppContext>();
+  let metadata = context.board_metadata;
+  let connection = context.connection_status;
+  let mut stream_state = use_signal(|| StreamState::StreamUnavailable);
   let frame_src = use_signal::<Option<String>>(|| None);
 
   use_resource(move || async move {
+    if connection() != ConnectionStatus::Connected {
+      stream_state.set(StreamState::StreamUnavailable);
+      return;
+    }
     let url = format!("http://{}:{}", (metadata.ip)(), (metadata.stream_port)());
     let client = reqwest::Client::new();
     loop {
       stream_state.set(StreamState::Connecting);
-      let _ = read_stream(&client, &url, stream_state, frame_src).await;
+      let read = read_stream(&client, &url, stream_state, frame_src);
+      let timer = sleep(Duration::from_secs(1));
+      let _ = join!(read, timer);
       stream_state.set(StreamState::StreamUnavailable);
       sleep(Duration::from_millis(REFRESH_INTERVAL_MS)).await;
     }

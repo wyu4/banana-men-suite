@@ -37,6 +37,8 @@ enum ConnectionStatus {
   Connected,
   Connecting,
   Disconnected,
+  Retrying,
+  Failed,
 }
 
 impl fmt::Display for ConnectionStatus {
@@ -45,6 +47,8 @@ impl fmt::Display for ConnectionStatus {
       ConnectionStatus::Connected => write!(f, "Connected"),
       ConnectionStatus::Connecting => write!(f, "Connecting..."),
       ConnectionStatus::Disconnected => write!(f, "Disconnected"),
+      ConnectionStatus::Retrying => write!(f, "Retrying..."),
+      ConnectionStatus::Failed => write!(f, "Failed"),
     }
   }
 }
@@ -134,6 +138,7 @@ fn App() -> Element {
   let mut enabled = use_signal(|| false);
   let mut estopped = use_signal(|| false);
   let mut phase = use_signal(|| Phase::Idle);
+  let mut connection = use_signal(|| ConnectionStatus::Connecting);
   let board_metadata = use_hook(BoardMetadata::new);
 
   use_context_provider(|| AppContext {
@@ -141,7 +146,7 @@ fn App() -> Element {
     enabled: enabled,
     estopped: estopped,
     phase: phase,
-    connection_status: Signal::new(ConnectionStatus::Disconnected),
+    connection_status: connection,
   });
 
   // E-stop
@@ -187,7 +192,7 @@ fn App() -> Element {
     }
   });
 
-  let _ws = use_board_websocket(board_metadata);
+  let _ws = use_board_websocket(board_metadata, connection);
 
   // // Test the voltage animation
   // let t = use_timeout(Duration::from_secs(2), move |_| {

@@ -2,6 +2,7 @@ use std::time::Duration;
 
 use dioxus::prelude::*;
 use futures_util::future::pending;
+use futures_util::join;
 use futures_util::pin_mut;
 use futures_util::select;
 use futures_util::FutureExt;
@@ -16,6 +17,7 @@ use tokio_tungstenite::MaybeTlsStream;
 use tokio_tungstenite::WebSocketStream;
 
 use crate::BoardMetadata;
+use crate::ConnectionStatus;
 
 type Socket = WebSocketStream<MaybeTlsStream<TcpStream>>;
 pub enum SocketAction {
@@ -29,7 +31,10 @@ enum SocketEvent {
   Retry(),
 }
 
-pub fn use_board_websocket(mut metadata: BoardMetadata) -> Coroutine<SocketAction> {
+pub fn use_board_websocket(
+  mut metadata: BoardMetadata,
+  mut connection: Signal<ConnectionStatus>,
+) -> Coroutine<SocketAction> {
   let ws = use_coroutine(
     move |mut receiver: UnboundedReceiver<SocketAction>| async move {
       let mut socket: Option<Socket> = None;
@@ -82,7 +87,17 @@ pub fn use_board_websocket(mut metadata: BoardMetadata) -> Coroutine<SocketActio
               let _ = old.close(None).await;
             }
 
-            socket = attempt_connection(url.as_str()).await;
+            connection.set(ConnectionStatus::Connecting);
+
+            let attempt = attempt_connection(url.as_str());
+            let timer = sleep(Duration::from_secs(1));
+            (socket, _) = join!(attempt, timer);
+
+            if !socket.is_none() {
+              connection.set(ConnectionStatus::Connected);
+            } else {
+              connection.set(ConnectionStatus::Failed);
+            }
 
             ws_url = Some(url);
           }
@@ -92,6 +107,7 @@ pub fn use_board_websocket(mut metadata: BoardMetadata) -> Coroutine<SocketActio
               if let Err(e) = s.send(Message::text(content)).await {
                 eprintln!("Failed to send text through websocket: {e}");
                 socket = None;
+                connection.set(ConnectionStatus::Failed);
               }
             }
           }
@@ -100,7 +116,20 @@ pub fn use_board_websocket(mut metadata: BoardMetadata) -> Coroutine<SocketActio
             if ws_url.is_none() {
               continue;
             };
-            socket = attempt_connection(ws_url.clone().unwrap().as_str()).await;
+
+            connection.set(ConnectionStatus::Retrying);
+
+            let url_clone = ws_url.as_deref().unwrap();
+
+            let attempt = attempt_connection(&url_clone);
+            let timer = sleep(Duration::from_secs(1));
+            (socket, _) = join!(attempt, timer);
+
+            if !socket.is_none() {
+              connection.set(ConnectionStatus::Connected);
+            } else {
+              connection.set(ConnectionStatus::Failed);
+            }
           }
         }
       }
