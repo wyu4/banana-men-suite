@@ -7,6 +7,7 @@
 #include <lwip/sockets.h>
 #include <esp_ota_ops.h>
 #include <Logger.h>
+#include <atomic>
 
 #define PART_BOUNDARY "123456789000000000000987654321"
 
@@ -25,6 +26,74 @@ int get_signal_strength()
   }
 
   return strength;
+}
+
+namespace SocketHandler {
+  struct async_response_ctx {
+    httpd_handle_t handle;
+    int descriptor;
+  };
+
+  static httpd_handle_t ws_server = NULL;
+  static TaskHandle_t broadcast_task = NULL;
+  static std::atomic<int> ws_file_desc{ -1 };
+
+  void async_send_metadata(void* arg) {
+    httpd_ws_frame_t ws_frame;
+
+    struct async_response_ctx* context = (async_response_ctx*)arg;
+
+    const uint32_t total_flash = esp_ota_get_running_partition()->size;
+    const uint32_t free_flash = total_flash - ESP.getSketchSize();
+
+    char body[NetworkConstants::SOCKET_METADATA_CAPACITY];
+    int length = snprintf(body, sizeof(body),
+      "meta:%u:%u:%u:%u:%u:%u:%u:%u:%.2f",
+      NetworkConstants::STREAM_PORT,
+      (unsigned)NetworkConstants::STREAM_INTERVAL_MS,
+      ESP.getFreePsram(),
+      ESP.getPsramSize(),
+      ESP.getFreeHeap(),
+      ESP.getHeapSize(),
+      free_flash,
+      total_flash,
+      temperatureRead());
+
+    memset(&ws_frame, 0, sizeof(httpd_ws_frame_t));
+    ws_frame.payload = (uint8_t*)body;
+    ws_frame.len = length;
+    ws_frame.type = HTTPD_WS_TYPE_TEXT;
+
+    httpd_ws_send_frame_async(context->handle, context->descriptor, &ws_frame);
+    free(context);
+  }
+
+  static void broadcast_loop(void*) {
+    TickType_t last_tick = xTaskGetTickCount();
+    while (true) {
+      vTaskDelayUntil(&last_tick, pdMS_TO_TICKS(NetworkConstants::SOCKET_METADATA_INTERVAL_MS));
+
+      int file_descriptor = ws_file_desc.load();
+      if (file_descriptor < 0) continue;
+
+      if (httpd_ws_get_fd_info(ws_server, file_descriptor) != HTTPD_WS_CLIENT_WEBSOCKET) {
+        ws_file_desc = -1;
+        continue;
+      }
+
+      struct async_response_ctx* context = (async_response_ctx*)malloc(sizeof(async_response_ctx));
+      if (!context) continue;
+      context->handle = ws_server;
+      context->descriptor = file_descriptor;
+      if (httpd_queue_work(ws_server, async_send_metadata, context) != ESP_OK) free(context);
+    }
+  }
+
+  void trigger_broadcaster(httpd_handle_t handler) {
+    if (broadcast_task) return;
+    ws_server = handler;
+    xTaskCreatePinnedToCore(broadcast_loop, "ws_meta", 4096, nullptr, 5, &broadcast_task, 0);
+  }
 }
 
 bool handle_cors(httpd_req_t* req)
@@ -69,7 +138,7 @@ namespace Handler
       return ESP_OK;
 
     uint32_t send_start_ms = millis();
-    char build[2048];
+    char build[NetworkConstants::API_METADATA_CAPACITY / 2];
     snprintf(build, sizeof(build),
       "{\"git_branch\":\"%s\",\"git_hash\":\"%s\",\"git_author\":\"%s\",\"git_date\":\"%s\",\"git_message\":\"%s\",\"git_tree\":\"%s\",\"git_changes_are_committed\":%s,\"build_date\":\"%s\",\"changed_files\":%s}",
       BuildMetadata::GIT_BRANCH,
@@ -85,7 +154,7 @@ namespace Handler
     const uint32_t total_flash = esp_ota_get_running_partition()->size;
     const uint32_t free_flash = total_flash - ESP.getSketchSize();
 
-    char body[4096];
+    char body[NetworkConstants::API_METADATA_CAPACITY];
     int length = snprintf(body, sizeof(body),
       "{\"serverPort\":%u,\"streamPort\":%u,\"streamIntervalMs\":%u,\"freePSRAM\":%u,\"totalPSRAM\":%u,\"freeHeap\":%u,\"totalHeap\":%u,\"freeFlash\":%u,\"totalFlash\":%u,\"temperatureCelsius\":%.2f,\"build\":%s}",
       NetworkConstants::SERVER_PORT,
@@ -214,6 +283,40 @@ namespace Handler
     Logger.println("Terminated camera stream.");
     return response;
   }
+
+  static esp_err_t websocket_handler(httpd_req_t* req) {
+    if (req->method == HTTP_GET) {
+      SocketHandler::ws_file_desc = httpd_req_to_sockfd(req);
+      Logger.println("New websocket connection opened.");
+      return ESP_OK;
+    }
+
+    httpd_ws_frame_t ws_frame;
+    uint8_t* buffer = NULL;
+    memset(&ws_frame, 0, sizeof(httpd_ws_frame_t));
+    ws_frame.type = HTTPD_WS_TYPE_TEXT;
+
+    esp_err_t response = httpd_ws_recv_frame(req, &ws_frame, 0);
+    if (response != ESP_OK) return response;
+
+    if (ws_frame.len) {
+      buffer = (uint8_t*)calloc(1, ws_frame.len + 1);
+
+      if (!buffer) return ESP_ERR_NO_MEM;
+      ws_frame.payload = buffer;
+
+      response = httpd_ws_recv_frame(req, &ws_frame, ws_frame.len);
+      if (response != ESP_OK) {
+        free(buffer);
+        return response;
+      }
+      Logger.printf("Received websocket packet [%s]\n", ws_frame.payload);
+    }
+
+    free(buffer);
+
+    return ESP_OK;
+  }
 }
 
 // static const httpd_uri_t hello_world_uri= {
@@ -229,6 +332,14 @@ static const httpd_uri_t camera_stream_uri = { .uri = "/",
                                               .method = HTTP_GET,
                                               .handler = Handler::camera_handler,
                                               .user_ctx = NULL };
+
+static const httpd_uri_t websocket_uri = {
+  .uri = "/socket",
+  .method = HTTP_GET,
+  .handler = Handler::websocket_handler,
+  .user_ctx = NULL,
+  .is_websocket = true,
+};
 
 int Routes::registerAll(httpd_handle_t* server_handle, httpd_handle_t* stream_handle)
 {
@@ -294,6 +405,16 @@ int Routes::registerAll(httpd_handle_t* server_handle, httpd_handle_t* stream_ha
     }
     Logger.printf("Set up server URI %s\n", uri.uri);
   }
+
+  if (httpd_register_uri_handler(*server_handle, &websocket_uri) != ESP_OK)
+  {
+    Logger.print(F("Could not register websocket URI "));
+    Logger.println(websocket_uri.uri);
+    return 1;
+  }
+  Logger.println("Set up websocket URI.");
+  SocketHandler::trigger_broadcaster(*server_handle);
+  Logger.println("Triggered websocket broadcaster.");
 
   if (httpd_register_uri_handler(*stream_handle, &camera_stream_uri) != ESP_OK)
   {

@@ -42,6 +42,9 @@ namespace Constants
     constexpr bool SSID_HIDDEN = false;
     const char* const ALLOWED_ORIGINS[] = {
         "http://10.0.0.2", "http://127.0.0.1:5500", "http://localhost:5173" };
+    constexpr uint32_t SOCKET_METADATA_INTERVAL_MS = 1000;
+    constexpr size_t SOCKET_METADATA_CAPACITY = 256;
+    constexpr size_t API_METADATA_CAPACITY = 4096; // Roughly half is allocated for GitHub changes
   };
 
   namespace CameraConstants

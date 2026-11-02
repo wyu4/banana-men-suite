@@ -98,6 +98,7 @@ httpd_config_t create_server_config()
   httpd_config_t config = HTTPD_DEFAULT_CONFIG();
   config.stack_size = NetworkConstants::STACK_SIZE;
   config.server_port = NetworkConstants::SERVER_PORT;
+  config.core_id = 0;
 
   return config;
 }
@@ -110,6 +111,7 @@ httpd_config_t create_stream_config()
   config.recv_wait_timeout = NetworkConstants::STREAM_RECV_TIMEOUT_S;
   config.lru_purge_enable = NetworkConstants::EVICT_STALE;
   config.ctrl_port += 1;
+  config.core_id = 0;
   return config;
 }
 
