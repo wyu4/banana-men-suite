@@ -177,6 +177,7 @@ fn App() -> Element {
     });
   });
   // Windows fix
+  #[cfg(windows)]
   use_future(move || async move {
     let mut keys = document::eval(
       r#"
