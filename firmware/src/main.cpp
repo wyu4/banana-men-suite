@@ -19,9 +19,9 @@ void setup()
   Sensor::Camera::init();
   NetworkService::start();
 
-  Logger.printf("Command Scheduler's buffer requires %zu bytes of space.\n", scheduler.get_byte_size());
+  Logger.printf("Command Scheduler's buffer consumed %zu bytes of space.\n", scheduler.get_byte_size());
 
-  Sensor::Ultrasonic::init();
+  Robot::setup();
 
   esp_task_wdt_init(Constants::WDT_PANIC_LOOP_TIMEOUT_S, true);
   esp_task_wdt_add(NULL);

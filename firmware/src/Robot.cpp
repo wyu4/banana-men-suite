@@ -4,6 +4,10 @@
 
 using namespace Commands;
 
+void Robot::setup() {
+
+}
+
 void Robot::autonomous_init(CommandScheduler* scheduler) {
 
 };

@@ -4,6 +4,8 @@
 using namespace Commands;
 
 namespace Robot {
+  void setup();
+
   void autonomous_init(CommandScheduler* scheduler);
 
   void autonomous_periodic();
