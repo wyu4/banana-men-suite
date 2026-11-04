@@ -1,7 +1,8 @@
 #pragma once
 
-#include <Arduino.h>
 #include <esp_camera.h>
+#include <Arduino.h>
+#include <atomic>
 
 namespace Sensor
 {
@@ -18,5 +19,24 @@ namespace Sensor
     static void trig_high();
     static void trig_low();
     static float read_dist_cm();
+  };
+
+  struct QuadratureEncoder
+  {
+    QuadratureEncoder(uint8_t pin_a, uint8_t pin_b, bool inverted);
+    QuadratureEncoder(uint8_t pin_a, uint8_t pin_b);
+    void init();
+    void update();
+    double read_rotations();
+    double read_deg();
+    double read_rad();
+
+  private:
+    const uint8_t ch_a;
+    const uint8_t ch_b;
+    const int8_t inversion_multiplier;
+    std::atomic<int32_t> counts{ 0 };
+    bool last_a = false;
+    bool last_b = false;
   };
 }
