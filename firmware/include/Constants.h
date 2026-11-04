@@ -14,8 +14,8 @@ namespace Constants
 
   namespace MotorConstants
   {
-    constexpr uint32_t DEFAULT_FREQUENCY = 50; // Hz
-    constexpr uint8_t DEFAULT_RESOLUTION = 11; // Bits
+    constexpr uint32_t FREQUENCY = 50; // Hz
+    constexpr uint8_t RESOLUTION = 11; // Bits
     constexpr int PWM_MIN = 1000;              // Minimum pulse width in microseconds
     constexpr int PWM_MAX = 2000;              // Maximum pulse width in microseconds
   };
@@ -45,6 +45,7 @@ namespace Constants
     constexpr uint32_t SOCKET_METADATA_INTERVAL_MS = 1000;
     constexpr size_t SOCKET_METADATA_CAPACITY = 256;
     constexpr size_t API_METADATA_CAPACITY = 4096; // Roughly half is allocated for GitHub changes
+    constexpr size_t SOCKET_RECV_CHUNK_COUNT_CAPACITY = 16;
   };
 
   namespace CameraConstants
@@ -95,6 +96,12 @@ namespace Constants
     constexpr float RANGE_CM = 20;
     constexpr unsigned long TIMEOUT_ALLOWANCE_MICRS = 1000;
     constexpr unsigned long TIMEOUT_MICRS = (2 * RANGE_CM / SOUND_VEL_CM_MICRS) + TIMEOUT_ALLOWANCE_MICRS;
+  }
+
+  namespace QuadratureEncoderConstants {
+    constexpr float MOTOR_REDUCTION = 1.0; // How much output rotation per motor rotation
+    constexpr uint16_t PULSES_PER_ROT = 11;
+    constexpr uint16_t COUNTS_PER_ROT = PULSES_PER_ROT * 4;
   }
 
   namespace CommandConstants

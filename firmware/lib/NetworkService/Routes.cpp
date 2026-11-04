@@ -7,11 +7,54 @@
 #include <lwip/sockets.h>
 #include <esp_ota_ops.h>
 #include <Logger.h>
+#include "Commands.h"
 #include <atomic>
 
-#define PART_BOUNDARY "123456789000000000000987654321"
+#define JPEG_PART_BOUNDARY "123456789000000000000987654321"
 
 using namespace Constants;
+using namespace Commands::RobotPhase;
+
+#define TAG_ROBOTSTATE "robotstate"
+
+static void handle_websocket_receives(uint8_t** payload, size_t length) {
+  char* casted_payload = (char*)*payload;
+  char* chunk_buffer[NetworkConstants::SOCKET_RECV_CHUNK_COUNT_CAPACITY];
+  size_t chunk_count = 0;
+
+  chunk_buffer[chunk_count++] = casted_payload;
+
+  // Split the payload
+  for (size_t i = 0; i < length; i++) {
+    if (casted_payload[i] != ':') {
+      continue;
+    }
+    if (chunk_count >= NetworkConstants::SOCKET_RECV_CHUNK_COUNT_CAPACITY) {
+      Logger.printf("Websocket packet [%s] has too many chunks (max set to %u). Excess is truncated.\n", casted_payload, NetworkConstants::SOCKET_RECV_CHUNK_COUNT_CAPACITY);
+      break;
+    }
+
+    casted_payload[i] = '\0';
+    chunk_buffer[chunk_count++] = &casted_payload[i + 1];
+  }
+
+  if (strcmp(chunk_buffer[0], TAG_ROBOTSTATE) == 0) {
+
+    set_robot_enabled(strcmp(chunk_buffer[1], "1") == 0);
+    if (strcmp(chunk_buffer[2], "teleop") == 0) {
+      set_robot_phase(Phase::TELEOP);
+    }
+    else if (strcmp(chunk_buffer[2], "auto") == 0) {
+      set_robot_phase(Phase::AUTO);
+    }
+    else {
+      set_robot_phase(Phase::IDLE);
+    }
+  }
+  else {
+    Logger.printf("Websocket received unknown tag [%s].\n", chunk_buffer[0]);
+  }
+}
 
 int get_signal_strength()
 {
@@ -192,8 +235,8 @@ namespace Handler
       return ESP_OK;
 
     Logger.println("Started camera stream.");
-    const char* STREAM_CONTENT_TYPE = "multipart/x-mixed-replace;boundary=" PART_BOUNDARY;
-    const char* STREAM_PART = "\r\n--" PART_BOUNDARY "\r\nContent-Type: image/jpeg\r\nContent-Length: %u\r\n\r\n";
+    const char* STREAM_CONTENT_TYPE = "multipart/x-mixed-replace;boundary=" JPEG_PART_BOUNDARY;
+    const char* STREAM_PART = "\r\n--" JPEG_PART_BOUNDARY "\r\nContent-Type: image/jpeg\r\nContent-Length: %u\r\n\r\n";
 
     camera_fb_t* borrowed_frame = nullptr;
     esp_err_t response = httpd_resp_set_type(req, STREAM_CONTENT_TYPE);
@@ -310,7 +353,9 @@ namespace Handler
         free(buffer);
         return response;
       }
+
       Logger.printf("Received websocket packet [%s]\n", ws_frame.payload);
+      handle_websocket_receives(&(ws_frame.payload), ws_frame.len);
     }
 
     free(buffer);

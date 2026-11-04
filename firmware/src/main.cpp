@@ -4,24 +4,12 @@
 #include "Commands.h"
 #include <esp_task_wdt.h>
 #include <Logger.h>
+#include "Robot.h"
 
 using namespace Commands;
 
 CommandScheduler scheduler;
-
-// PrintCommand declareCycleCmd("Cycle");
-// InstantCommand setLowCmd([]()
-//                          { Sensor::Ultrasonic::trig_low(); });
-// InstantCommand setHighCmd([]()
-//                           { Sensor::Ultrasonic::trig_high(); });
-// WaitCommandMicros wait2(2);
-// WaitCommandMicros wait10(10);
-// WaitCommand waitCycle(250);
-// InstantCommand readCmd([]()
-//                        { Logger.printf("Distance: %.2fcm\n", Sensor::Ultrasonic::read_dist_cm()); });
-// SequentialCommandGroup ultrasonicTest("Ultrasonic test",
-//                                 {&setLowCmd, &setHighCmd, &wait10, &setLowCmd, &readCmd, &waitCycle},
-//                                 true);
+#define Phase RobotPhase::Phase
 
 void setup()
 {
@@ -34,16 +22,51 @@ void setup()
   Logger.printf("Command Scheduler's buffer requires %zu bytes of space.\n", scheduler.get_byte_size());
 
   Sensor::Ultrasonic::init();
-  scheduler.activate();
 
-  // scheduler.schedule(&gcmd);
   esp_task_wdt_init(Constants::WDT_PANIC_LOOP_TIMEOUT_S, true);
   esp_task_wdt_add(NULL);
-  // scheduler.schedule(&ultrasonicTest);
 }
 
 void periodic()
 {
+  static bool previous_enabled = false;
+  static Phase previous_phase = Phase::NONE;
+
+  const bool enabled = RobotPhase::get_robot_enabled();
+  const Phase phase = RobotPhase::get_robot_phase();
+
+  if (enabled != previous_enabled) {
+    previous_enabled = enabled;
+
+    if (enabled) {
+      scheduler.activate();
+      Logger.println(">>>>>>>>>> [Commands enabled]");
+    }
+    else {
+      scheduler.deactivate();
+      previous_phase = Phase::NONE;
+      Logger.println(">>>>>>>>>> [Commands disabled]");
+    }
+  }
+
+  if (!enabled) return;
+
+  if (phase != previous_phase) {
+    previous_phase = phase;
+    switch (phase) {
+    case Phase::IDLE: Logger.println(">>>>>>>>>> [Idle init]"); Robot::idle_init(); break;
+    case Phase::TELEOP: Logger.println(">>>>>>>>>> [Teleop init]"); Robot::teleop_init(&scheduler); break;
+    case Phase::AUTO: Logger.println(">>>>>>>>>> [Autonomous init]"); Robot::autonomous_init(&scheduler); break;
+    }
+  }
+
+  switch (phase) {
+  case Phase::IDLE: Robot::idle_periodic(); break;
+  case Phase::TELEOP: Robot::teleop_periodic(); break;
+  case Phase::AUTO: Robot::autonomous_periodic(); break;
+  }
+
+  scheduler.loop();
 }
 
 void loop()
@@ -51,7 +74,7 @@ void loop()
   esp_task_wdt_reset();
 
   const unsigned long start_run = millis();
-  scheduler.loop();
+
   periodic();
 
   const unsigned long delta = millis() - start_run;

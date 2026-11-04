@@ -1,6 +1,4 @@
 #pragma once
-#include <Arduino.h>
-#include <functional>
 #include "Constants.h"
 
 /**
@@ -13,6 +11,19 @@ namespace Commands
   using cmd_exec_t = std::function<void()>;
   using cmd_is_fini_t = std::function<bool()>;
   using cmd_clean_t = std::function<void(bool)>;
+
+  namespace RobotPhase {
+    using cmd_init_t = std::function<void()>;
+
+    enum class Phase {
+      IDLE, AUTO, TELEOP, NONE
+    };
+
+    Phase get_robot_phase();
+    bool get_robot_enabled();
+    void set_robot_phase(Phase new_phase);
+    void set_robot_enabled(bool new_enabled);
+  };
 
   struct CommandScheduler;
 
