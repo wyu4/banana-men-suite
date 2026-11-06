@@ -8,4 +8,5 @@ pub use board_panel::BoardPanel;
 pub use camera_panel::CameraPanel;
 pub use control_panel::ControlPanel;
 pub use network_manager::use_board_websocket;
+pub use network_manager::SocketAction;
 pub use settings_panel::SettingsPanel;

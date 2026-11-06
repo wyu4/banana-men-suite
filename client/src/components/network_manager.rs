@@ -1,3 +1,5 @@
+use std::io;
+use std::io::ErrorKind::TimedOut;
 use std::time::Duration;
 
 use dioxus::prelude::*;
@@ -11,13 +13,19 @@ use futures_util::StreamExt;
 use tokio::net::TcpStream;
 use tokio::time::sleep;
 use tokio::time::timeout;
+use tokio::time::timeout_at;
+use tokio::time::Instant;
 use tokio_tungstenite::connect_async;
+use tokio_tungstenite::tungstenite::Error;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::MaybeTlsStream;
 use tokio_tungstenite::WebSocketStream;
 
 use crate::BoardMetadata;
 use crate::ConnectionStatus;
+
+const RECV_TIMEOUT_MS: u64 = 5000;
+const RETRY_TIMEOUT_MS: u64 = 10000;
 
 type Socket = WebSocketStream<MaybeTlsStream<TcpStream>>;
 pub enum SocketAction {
@@ -37,6 +45,7 @@ pub fn use_board_websocket(
 ) -> Coroutine<SocketAction> {
   let ws = use_coroutine(
     move |mut receiver: UnboundedReceiver<SocketAction>| async move {
+      let mut last_recv = Instant::now();
       let mut socket: Option<Socket> = None;
       let mut ws_url: Option<String> = None;
 
@@ -45,8 +54,20 @@ pub fn use_board_websocket(
           let should_retry = socket.is_none() && ws_url.is_some();
 
           let incoming = async {
+            if socket.is_none() {
+              pending().await
+            }
             match socket.as_mut() {
-              Some(s) => s.next().await,
+              Some(s) => {
+                let deadline = last_recv + Duration::from_millis(RECV_TIMEOUT_MS);
+                match timeout_at(deadline, s.next()).await {
+                  Ok(m) => m,
+                  Err(_) => Some(Err(Error::Io(io::Error::new(
+                    TimedOut,
+                    "No message from board.",
+                  )))),
+                }
+              }
               None => pending().await,
             }
           }
@@ -55,7 +76,7 @@ pub fn use_board_websocket(
           let action = receiver.next().fuse();
           let retry = async {
             if should_retry {
-              sleep(Duration::from_secs(5)).await;
+              sleep(Duration::from_millis(RETRY_TIMEOUT_MS)).await;
             } else {
               pending::<()>().await;
             }
@@ -71,15 +92,20 @@ pub fn use_board_websocket(
 
         match event {
           SocketEvent::Incoming(Some(Ok(Message::Text(text)))) => {
+            last_recv = Instant::now();
             handle_message(&mut metadata, text.as_str());
           }
           SocketEvent::Incoming(Some(Ok(Message::Close(_)))) | SocketEvent::Incoming(None) => {
+            last_recv = Instant::now();
             println!("Socket closed by board");
             socket = None;
             connection.set(ConnectionStatus::Disconnected);
           }
           SocketEvent::Incoming(Some(Err(e))) => {
             eprintln!("socket error: {e}");
+            if socket.is_some() {
+              let _ = socket.unwrap().close(None).await;
+            }
             socket = None;
             connection.set(ConnectionStatus::Failed);
           }
@@ -95,8 +121,9 @@ pub fn use_board_websocket(
             let timer = sleep(Duration::from_secs(1));
             (socket, _) = join!(attempt, timer);
 
-            if !socket.is_none() {
+            if socket.is_some() {
               connection.set(ConnectionStatus::Connected);
+              last_recv = Instant::now();
             } else {
               connection.set(ConnectionStatus::Failed);
             }
@@ -108,6 +135,9 @@ pub fn use_board_websocket(
             if let Some(s) = socket.as_mut() {
               if let Err(e) = s.send(Message::text(content)).await {
                 eprintln!("Failed to send text through websocket: {e}");
+                if socket.is_some() {
+                  let _ = socket.unwrap().close(None).await;
+                }
                 socket = None;
                 connection.set(ConnectionStatus::Failed);
               }
@@ -127,8 +157,9 @@ pub fn use_board_websocket(
             let timer = sleep(Duration::from_secs(1));
             (socket, _) = join!(attempt, timer);
 
-            if !socket.is_none() {
+            if socket.is_some() {
               connection.set(ConnectionStatus::Connected);
+              last_recv = Instant::now();
             } else {
               connection.set(ConnectionStatus::Failed);
             }

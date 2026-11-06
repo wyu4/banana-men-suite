@@ -8,7 +8,7 @@ use tokio::time::{self, sleep};
 use crate::{AppContext, ConnectionStatus};
 
 const REFRESH_INTERVAL_MS: u64 = 5000;
-const TIMEOUT_INTERVAL_MS: u64 = 5000;
+const TIMEOUT_INTERVAL_MS: u64 = 10000;
 
 #[derive(Clone, PartialEq, Copy)]
 enum StreamState {

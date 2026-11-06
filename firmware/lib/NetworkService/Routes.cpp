@@ -15,47 +15,6 @@
 using namespace Constants;
 using namespace Commands::RobotPhase;
 
-#define TAG_ROBOTSTATE "robotstate"
-
-static void handle_websocket_receives(uint8_t** payload, size_t length) {
-  char* casted_payload = (char*)*payload;
-  char* chunk_buffer[NetworkConstants::SOCKET_RECV_CHUNK_COUNT_CAPACITY];
-  size_t chunk_count = 0;
-
-  chunk_buffer[chunk_count++] = casted_payload;
-
-  // Split the payload
-  for (size_t i = 0; i < length; i++) {
-    if (casted_payload[i] != ':') {
-      continue;
-    }
-    if (chunk_count >= NetworkConstants::SOCKET_RECV_CHUNK_COUNT_CAPACITY) {
-      Logger.printf("Websocket packet [%s] has too many chunks (max set to %u). Excess is truncated.\n", casted_payload, NetworkConstants::SOCKET_RECV_CHUNK_COUNT_CAPACITY);
-      break;
-    }
-
-    casted_payload[i] = '\0';
-    chunk_buffer[chunk_count++] = &casted_payload[i + 1];
-  }
-
-  if (strcmp(chunk_buffer[0], TAG_ROBOTSTATE) == 0) {
-
-    set_robot_enabled(strcmp(chunk_buffer[1], "1") == 0);
-    if (strcmp(chunk_buffer[2], "teleop") == 0) {
-      set_robot_phase(Phase::TELEOP);
-    }
-    else if (strcmp(chunk_buffer[2], "auto") == 0) {
-      set_robot_phase(Phase::AUTO);
-    }
-    else {
-      set_robot_phase(Phase::IDLE);
-    }
-  }
-  else {
-    Logger.printf("Websocket received unknown tag [%s].\n", chunk_buffer[0]);
-  }
-}
-
 int get_signal_strength()
 {
   wifi_sta_list_t sta_list;
@@ -79,7 +38,52 @@ namespace SocketHandler {
 
   static httpd_handle_t ws_server = NULL;
   static TaskHandle_t broadcast_task = NULL;
+  static TaskHandle_t ping_check_task = NULL;
   static std::atomic<int> ws_file_desc{ -1 };
+  static std::atomic<unsigned long> last_ping_recv{ 0 };
+
+  static void handle_websocket_receives(uint8_t** payload, size_t length) {
+    char* casted_payload = (char*)*payload;
+    char* chunk_buffer[NetworkConstants::SOCKET_RECV_CHUNK_COUNT_CAPACITY];
+    size_t chunk_count = 0;
+
+    chunk_buffer[chunk_count++] = casted_payload;
+
+    // Split the payload
+    for (size_t i = 0; i < length; i++) {
+      if (casted_payload[i] != ':') {
+        continue;
+      }
+      if (chunk_count >= NetworkConstants::SOCKET_RECV_CHUNK_COUNT_CAPACITY) {
+        Logger.printf("Websocket packet [%s] has too many chunks (max set to %u). Excess is truncated.\n", casted_payload, NetworkConstants::SOCKET_RECV_CHUNK_COUNT_CAPACITY);
+        break;
+      }
+
+      casted_payload[i] = '\0';
+      chunk_buffer[chunk_count++] = &casted_payload[i + 1];
+    }
+
+    const char* tag = chunk_buffer[0];
+    if (strcmp(tag, "robotstate") == 0) {
+      // Logger.printf("Recv enabled: %s\n", chunk_buffer[1]);
+      set_robot_enabled(strcmp(chunk_buffer[1], "1") == 0);
+      if (strcmp(chunk_buffer[2], "teleop") == 0) {
+        set_robot_phase(Phase::TELEOP);
+      }
+      else if (strcmp(chunk_buffer[2], "auto") == 0) {
+        set_robot_phase(Phase::AUTO);
+      }
+      else {
+        set_robot_phase(Phase::IDLE);
+      }
+    }
+    else if (strcmp(tag, "ping") == 0) {
+      last_ping_recv = millis();
+    }
+    else {
+      Logger.printf("Websocket received unknown tag [%s].\n", tag);
+    }
+  }
 
   void async_send_metadata(void* arg) {
     httpd_ws_frame_t ws_frame;
@@ -119,23 +123,58 @@ namespace SocketHandler {
       int file_descriptor = ws_file_desc.load();
       if (file_descriptor < 0) continue;
 
-      if (httpd_ws_get_fd_info(ws_server, file_descriptor) != HTTPD_WS_CLIENT_WEBSOCKET) {
-        ws_file_desc = -1;
-        continue;
-      }
-
       struct async_response_ctx* context = (async_response_ctx*)malloc(sizeof(async_response_ctx));
       if (!context) continue;
       context->handle = ws_server;
       context->descriptor = file_descriptor;
+
       if (httpd_queue_work(ws_server, async_send_metadata, context) != ESP_OK) free(context);
     }
   }
 
-  void trigger_broadcaster(httpd_handle_t handler) {
-    if (broadcast_task) return;
+  static void ping_check_loop(void*) {
+    TickType_t last_tick = xTaskGetTickCount();
+    while (true) {
+      vTaskDelayUntil(&last_tick, pdMS_TO_TICKS(NetworkConstants::SOCKET_PING_CHECK_INT_MS));
+
+      int file_descriptor = ws_file_desc.load();
+      if (file_descriptor < 0) continue;
+
+      if (httpd_ws_get_fd_info(ws_server, file_descriptor) != HTTPD_WS_CLIENT_WEBSOCKET) {
+        ws_file_desc = -1;
+        set_robot_enabled(false);
+        // Logger.println("Websocket connection not found.");
+        continue;
+      }
+
+      unsigned long last_ping = last_ping_recv.load();
+      if (last_ping == 0) { continue; }
+
+      unsigned long dt = millis() - last_ping;
+
+      // A ping took too long
+      if (dt > NetworkConstants::SOCKET_PING_RECV_TIMEOUT_MS) {
+        Logger.printf("Websocket client timed out (%zums elapsed since ping). Closing connection...\n", dt);
+        set_robot_enabled(false);
+        esp_err_t res = httpd_sess_trigger_close(ws_server, file_descriptor);
+        if (res == ESP_OK) {
+          Logger.println("Websocket connection closed.");
+        }
+        else {
+          Logger.printf("Could not close websocket session (%s).\n", esp_err_to_name(res));
+        }
+
+        ws_file_desc = -1;
+      }
+    }
+  }
+
+  void trigger(httpd_handle_t handler) {
+    if (broadcast_task || ping_check_task) return;
+    last_ping_recv = millis();
     ws_server = handler;
     xTaskCreatePinnedToCore(broadcast_loop, "ws_meta", 4096, nullptr, 5, &broadcast_task, 0);
+    xTaskCreatePinnedToCore(ping_check_loop, "ws_ping_chck", 4096, nullptr, 5, &ping_check_task, 0);
   }
 }
 
@@ -331,6 +370,7 @@ namespace Handler
     if (req->method == HTTP_GET) {
       SocketHandler::ws_file_desc = httpd_req_to_sockfd(req);
       Logger.println("New websocket connection opened.");
+      SocketHandler::last_ping_recv = 0;
       return ESP_OK;
     }
 
@@ -354,8 +394,8 @@ namespace Handler
         return response;
       }
 
-      Logger.printf("Received websocket packet [%s]\n", ws_frame.payload);
-      handle_websocket_receives(&(ws_frame.payload), ws_frame.len);
+      // Logger.printf("Received websocket packet [%s]\n", ws_frame.payload);
+      SocketHandler::handle_websocket_receives(&(ws_frame.payload), ws_frame.len);
     }
 
     free(buffer);
@@ -458,8 +498,8 @@ int Routes::registerAll(httpd_handle_t* server_handle, httpd_handle_t* stream_ha
     return 1;
   }
   Logger.println("Set up websocket URI.");
-  SocketHandler::trigger_broadcaster(*server_handle);
-  Logger.println("Triggered websocket broadcaster.");
+  SocketHandler::trigger(*server_handle);
+  Logger.println("Triggered websocket tasks.");
 
   if (httpd_register_uri_handler(*stream_handle, &camera_stream_uri) != ESP_OK)
   {

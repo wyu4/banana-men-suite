@@ -24,6 +24,11 @@ pub fn ControlPanel(#[props(default)] class: String) -> Element {
 
   let ws = use_board_websocket_handler();
   use_resource(move || async move {
+    if connection_state() != ConnectionStatus::Connected {
+      // println!("Not sending ctrls due to connection missing.");
+      return;
+    }
+
     let mut ws_sender = ws.tx();
     let str_phase = match phase.peek().clone() {
       Phase::Auto => "auto",

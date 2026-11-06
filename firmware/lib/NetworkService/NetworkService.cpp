@@ -6,8 +6,11 @@
 #include <esp_bt_main.h>
 #include <esp_bt.h>
 #include <Logger.h>
+#include "Commands.h"
 
 using namespace Constants;
+using namespace Commands;
+#define Phase RobotPhase::Phase;
 
 namespace Cache
 {
@@ -49,6 +52,7 @@ int launchWiFi(void (*on_disconnect)())
   WiFi.onEvent(
     [](WiFiEvent_t event, WiFiEventInfo_t info)
     {
+      RobotPhase::set_robot_enabled(false);
       char stringified[18];
       stringify_mac(stringified, info.wifi_ap_stadisconnected.mac);
       Logger.printf("Client connected (MAC: %s)\n", stringified);
@@ -58,6 +62,7 @@ int launchWiFi(void (*on_disconnect)())
   WiFi.onEvent(
     [on_disconnect](WiFiEvent_t event, WiFiEventInfo_t info)
     {
+      RobotPhase::set_robot_enabled(false);
       char stringified[18];
       stringify_mac(stringified, info.wifi_ap_stadisconnected.mac);
       Logger.printf("Client disconnected (MAC: %s)\n", stringified);
@@ -99,6 +104,12 @@ httpd_config_t create_server_config()
   config.stack_size = NetworkConstants::STACK_SIZE;
   config.server_port = NetworkConstants::SERVER_PORT;
   config.core_id = 0;
+  // config.close_fn = [](httpd_handle_t, int sockfd) {
+  //   Logger.println("Server client connection closed.");
+  //   RobotPhase::set_robot_enabled(false);
+  //   close(sockfd);
+  //   };
+
 
   return config;
 }

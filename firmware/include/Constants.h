@@ -42,10 +42,14 @@ namespace Constants
     constexpr bool SSID_HIDDEN = false;
     const char* const ALLOWED_ORIGINS[] = {
         "http://10.0.0.2", "http://127.0.0.1:5500", "http://localhost:5173" };
+
+    constexpr size_t API_METADATA_CAPACITY = 4096; // Roughly half is allocated for GitHub changes
+
     constexpr uint32_t SOCKET_METADATA_INTERVAL_MS = 1000;
     constexpr size_t SOCKET_METADATA_CAPACITY = 256;
-    constexpr size_t API_METADATA_CAPACITY = 4096; // Roughly half is allocated for GitHub changes
     constexpr size_t SOCKET_RECV_CHUNK_COUNT_CAPACITY = 16;
+    constexpr unsigned long SOCKET_PING_RECV_TIMEOUT_MS = 2000;
+    constexpr unsigned long SOCKET_PING_CHECK_INT_MS = 100;
   };
 
   namespace CameraConstants
@@ -85,7 +89,7 @@ namespace Constants
     constexpr camera_grab_mode_t GRAB_MODE = CAMERA_GRAB_LATEST;
     constexpr bool FLIPPED = true;
     constexpr int BRIGHTNESS = 0;
-    constexpr int SATURATION = -1;
+    constexpr int SATURATION = -2;
   }
 
   namespace UltrasonicConstants

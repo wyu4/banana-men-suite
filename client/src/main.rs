@@ -1,4 +1,5 @@
 use core::fmt;
+use std::time::Duration;
 
 #[cfg(feature = "desktop")]
 use dioxus::desktop::wry::dpi::PhysicalPosition;
@@ -15,14 +16,16 @@ use rdev::listen;
 use rdev::Event as REvent;
 use rdev::EventType;
 use rdev::Key;
+use tokio::time::sleep;
 
-use crate::components::use_board_websocket;
 use crate::components::BoardPanel;
 use crate::components::CameraPanel;
 use crate::components::SettingsPanel;
+use crate::components::{use_board_websocket, SocketAction};
 
 static TAILWIND: Asset = asset!("/assets/tailwind.css");
 static INTER: Asset = asset!("/assets/fonts/InterVariable.woff2");
+const UPDATE_INT_MS: u64 = 50;
 
 #[derive(Clone, PartialEq, Copy)]
 enum Phase {
@@ -195,7 +198,19 @@ fn App() -> Element {
     }
   });
 
-  let _ws = use_board_websocket(board_metadata, connection);
+  let ws = use_board_websocket(board_metadata, connection);
+
+  use_resource(move || async move {
+    loop {
+      if connection() != ConnectionStatus::Connected {
+        break;
+      }
+
+      let _ = ws.send(SocketAction::Send("ping".to_string()));
+
+      sleep(Duration::from_millis(UPDATE_INT_MS)).await;
+    }
+  });
 
   // // Test the voltage animation
   // let t = use_timeout(Duration::from_secs(2), move |_| {
