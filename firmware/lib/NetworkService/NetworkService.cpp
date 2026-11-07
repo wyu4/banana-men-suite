@@ -61,7 +61,7 @@ int find_clean_channel() {
   for (int n = 0; n < whitelist_count; n++) {
     float score = channel_interference_scores[n];
     int channel_num = CHANNEL_WHITELIST[n];
-    Logger.printf("|   CH%d: %fmW\n", channel_num, score);
+    Logger.printf("|   CH%d: %.2emW\n", channel_num, score);
     if (score < min_interference) {
       min_interference = score;
       best_channel = channel_num;
