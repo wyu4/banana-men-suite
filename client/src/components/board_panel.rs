@@ -1,5 +1,6 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::Cog;
+use dioxus_icons::lucide::Power;
 
 use crate::AppContext;
 use crate::BoardMetadata;
@@ -10,6 +11,7 @@ pub fn BoardPanel(#[props(default)] class: String) -> Element {
   let metadata: BoardMetadata = context.board_metadata;
 
   let mut settings_open = context.settings_open;
+  let mut restart_open = context.restart_open;
 
   let connection_status = context.connection_status;
 
@@ -41,7 +43,12 @@ pub fn BoardPanel(#[props(default)] class: String) -> Element {
       div {
         class: "relative rounded-xl bg-black/10 h-full w-full flex flex-col justify-start items-center divide-y pt-2.5 px-2.5 gap-1.25 divide-line",
         div {
-          class: "relative self-stretch pb-2.5 flex flex-row-reverse justify-start items-center",
+          class: "relative self-stretch pb-2.5 flex flex-row justify-between items-center",
+          button {
+            class: "aspect-square cursor-pointer",
+            onclick: move |_| restart_open.set(true),
+            Power{ size: 20, stroke_width: 2 }
+          }
           button {
             class: "aspect-square cursor-pointer",
             onclick: move |_| settings_open.set(true),

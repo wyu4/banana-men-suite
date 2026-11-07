@@ -11,6 +11,7 @@
 using namespace Constants;
 using namespace Commands;
 #define Phase RobotPhase::Phase;
+#define CHANNEL_WHITELIST NetworkConstants::WIFI_CHANNEL_WHITELIST
 
 namespace Cache
 {
@@ -23,7 +24,56 @@ void stringify_mac(char* buffer, uint8_t* mac)
   snprintf(buffer, 18, "%02X:%02X:%02X:%02X:%02X:%02X", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
 }
 
-int launchWiFi(void (*on_disconnect)())
+
+int find_clean_channel() {
+  // Create array to store channel_strengths
+  static const size_t whitelist_count = sizeof(CHANNEL_WHITELIST) / sizeof(CHANNEL_WHITELIST[0]);
+  float channel_interference_scores[whitelist_count];
+  for (int i = 0; i < whitelist_count; i++) {
+    channel_interference_scores[i] = 0.0;
+  }
+
+  // Scan the network
+  WiFi.mode(WIFI_STA);
+  const int network_count = WiFi.scanNetworks();
+
+  // Iterate through each network and add strength to channel
+  for (int i = 0; i < network_count; i++) {
+    int channel = WiFi.channel(i);
+
+    int strength_dbm = WiFi.RSSI(i);
+    float strength_mw = powf(10, (float)strength_dbm / 10.0f);
+
+    // Add mW strength to interference array
+    for (int ci = 0; ci < whitelist_count; ci++) {
+      int dt_channel = abs(channel - CHANNEL_WHITELIST[ci]);
+      if (dt_channel >= 5) {
+        continue;
+      }
+
+      channel_interference_scores[ci] += strength_mw * ((5 - dt_channel) / 5.0f);
+    }
+  }
+
+  Logger.println("--- WiFi channel Scan:");
+  float min_interference = channel_interference_scores[0];
+  int best_channel = CHANNEL_WHITELIST[0];
+  for (int n = 0; n < whitelist_count; n++) {
+    float score = channel_interference_scores[n];
+    int channel_num = CHANNEL_WHITELIST[n];
+    Logger.printf("|   CH%d: %fmW\n", channel_num, score);
+    if (score < min_interference) {
+      min_interference = score;
+      best_channel = channel_num;
+    }
+  }
+  Logger.println("---");
+
+  WiFi.scanDelete();
+  return best_channel;
+}
+
+int launch_wifi(void (*on_disconnect)())
 {
   size_t password_len = strlen(Credentials::PASSWORD);
   if (password_len < 8 || password_len > 63)
@@ -44,6 +94,9 @@ int launchWiFi(void (*on_disconnect)())
 
   Logger.print(hidden_password);
   Logger.println(F("..."));
+
+  int clean_channel = find_clean_channel();
+  Logger.printf("Using WiFi channel %d.\n", clean_channel);
 
   WiFi.mode(WIFI_AP);
 
@@ -83,7 +136,7 @@ int launchWiFi(void (*on_disconnect)())
     return 1;
   }
 
-  if (!WiFi.softAP(Credentials::SSID, Credentials::PASSWORD, NetworkConstants::WIFI_CHANNEL, NetworkConstants::SSID_HIDDEN, NetworkConstants::MAX_CLIENTS))
+  if (!WiFi.softAP(Credentials::SSID, Credentials::PASSWORD, clean_channel, NetworkConstants::SSID_HIDDEN, NetworkConstants::MAX_CLIENTS))
   {
     Logger.println("Failed to create Access Point");
     return 1;
@@ -136,7 +189,7 @@ int NetworkService::start(void (*on_disconnect)())
   esp_bt_controller_mem_release(ESP_BT_MODE_BLE);
 
   // Start the WiFi
-  if (launchWiFi(on_disconnect) != 0)
+  if (launch_wifi(on_disconnect) != 0)
   {
     return 1;
   }

@@ -31,6 +31,7 @@ type Socket = WebSocketStream<MaybeTlsStream<TcpStream>>;
 pub enum SocketAction {
   Connect(String),
   Send(String),
+  Disconnect(),
 }
 
 enum SocketEvent {
@@ -144,6 +145,14 @@ pub fn use_board_websocket(
             }
           }
           SocketEvent::Action(None) => break,
+          SocketEvent::Action(Some(SocketAction::Disconnect())) => {
+            println!("Disconnect triggered on desktop side.");
+            if let Some(mut old) = socket.take() {
+              let _ = old.close(None).await;
+              connection.set(ConnectionStatus::Disconnected);
+              socket = None;
+            }
+          }
           SocketEvent::Retry() => {
             if ws_url.is_none() {
               continue;

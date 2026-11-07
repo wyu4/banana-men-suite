@@ -30,6 +30,40 @@ int get_signal_strength()
   return strength;
 }
 
+bool handle_cors(httpd_req_t* req)
+{
+  char request_origin[64] = { 0 };
+
+  const esp_err_t res = httpd_req_get_hdr_value_str(req, "Origin", request_origin, sizeof(request_origin));
+  if (res == ESP_ERR_NOT_FOUND)
+  {
+    return true;
+  }
+  if (res != ESP_OK)
+  {
+    Logger.printf("API access rejected due to inability to read origin (%s).\n", esp_err_to_name(res));
+    httpd_resp_send_500(req);
+    return false;
+  }
+
+  for (const char* origin : NetworkConstants::ALLOWED_ORIGINS)
+  {
+    if (strcmp(request_origin, origin) != 0)
+      continue;
+
+    httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", origin);
+    httpd_resp_set_hdr(req, "Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+    httpd_resp_set_hdr(req, "Access-Control-Allow-Headers", "Content-Type");
+    // Logger.printf("API access granted to [%s].\n", request_origin);
+
+    return true;
+  }
+
+  Logger.printf("API access rejected for [%s].\n", request_origin);
+  httpd_resp_send_err(req, HTTPD_403_FORBIDDEN, "Your origin was rejected by CORS policy.");
+  return false;
+}
+
 namespace SocketHandler {
   struct async_response_ctx {
     httpd_handle_t handle;
@@ -79,6 +113,13 @@ namespace SocketHandler {
     }
     else if (strcmp(tag, "ping") == 0) {
       last_ping_recv = millis();
+    }
+    else if (strcmp(tag, "restart") == 0) {
+      Logger.println("Microcontroller reboot was requested by client via 'restart' tag.");
+      set_robot_enabled(false);
+      Serial.flush();
+      vTaskDelay(pdMS_TO_TICKS(500));
+      ESP.restart();
     }
     else {
       Logger.printf("Websocket received unknown tag [%s].\n", tag);
@@ -178,39 +219,9 @@ namespace SocketHandler {
   }
 }
 
-bool handle_cors(httpd_req_t* req)
-{
-  char request_origin[64] = { 0 };
-
-  const esp_err_t res = httpd_req_get_hdr_value_str(req, "Origin", request_origin, sizeof(request_origin));
-  if (res == ESP_ERR_NOT_FOUND)
-  {
-    return true;
-  }
-  if (res != ESP_OK)
-  {
-    Logger.printf("API access rejected due to inability to read origin (%s).\n", esp_err_to_name(res));
-    httpd_resp_send_500(req);
-    return false;
-  }
-
-  for (const char* origin : NetworkConstants::ALLOWED_ORIGINS)
-  {
-    if (strcmp(request_origin, origin) != 0)
-      continue;
-
-    httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", origin);
-    httpd_resp_set_hdr(req, "Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
-    httpd_resp_set_hdr(req, "Access-Control-Allow-Headers", "Content-Type");
-    // Logger.printf("API access granted to [%s].\n", request_origin);
-
-    return true;
-  }
-
-  Logger.printf("API access rejected for [%s].\n", request_origin);
-  httpd_resp_send_err(req, HTTPD_403_FORBIDDEN, "Your origin was rejected by CORS policy.");
-  return false;
-}
+// ---------------------------------------------------------------------------
+// HTTP request handlers
+// ---------------------------------------------------------------------------
 
 namespace Handler
 {
@@ -255,17 +266,41 @@ namespace Handler
     const unsigned long send_start = millis();
     httpd_resp_send(req, body, length);
     const unsigned long send_duration = millis() - send_start;
-    if (send_duration >= NetworkConstants::SLOW_SEND_THRESHOLD_MS)
+    if (send_duration > NetworkConstants::SLOW_SEND_THRESHOLD_MS)
     {
       Logger.printf("Metadata took longer than expected to send: %u ms at %d dBm\n", send_duration, get_signal_strength());
     }
-
-    uint32_t send_duration_ms = millis() - send_start_ms;
-    if (send_duration_ms > NetworkConstants::SLOW_SEND_THRESHOLD_MS)
-    {
-      Logger.printf("Metadata took longer than expected to send: %u ms for %u byte data.\n", send_duration_ms, length);
-    }
     return ESP_OK;
+  }
+
+  static esp_err_t frontend_file_handler(httpd_req_t* req)
+  {
+    if (!handle_cors(req))
+      return ESP_OK;
+
+    const Frontend::SourceFile* file = static_cast<const Frontend::SourceFile*>(req->user_ctx);
+
+    Logger.printf("(File [%s] requested.)\n", file->path);
+    httpd_resp_set_type(req, file->content_type);
+    httpd_resp_set_hdr(req, "Content-Encoding", Frontend::ENCODING);
+
+    const unsigned long send_start = millis();
+    const esp_err_t res = httpd_resp_send(req, reinterpret_cast<const char*>(file->source), file->length);
+    const unsigned long send_duration = millis() - send_start;
+    if (res != ESP_OK)
+    {
+      Logger.printf("Could not send file [%s] (%d dBm): %s\n", file->path, get_signal_strength(), esp_err_to_name(res));
+    }
+    else if (send_duration >= NetworkConstants::SLOW_SEND_THRESHOLD_MS)
+    {
+      Logger.printf("File [%s] took longer than expected to send: %u ms at %d dBm\n", file->path, send_duration, get_signal_strength());
+    }
+    // else
+    // {
+    //   Logger.printf("(File [%s] took %u ms to send at %d dBm.)\n", file->path, send_duration, get_signal_strength());
+    // }
+
+    return res;
   }
 
   static esp_err_t camera_handler(httpd_req_t* req)
@@ -426,7 +461,7 @@ static const httpd_uri_t websocket_uri = {
   .is_websocket = true,
 };
 
-int Routes::registerAll(httpd_handle_t* server_handle, httpd_handle_t* stream_handle)
+static void build_server_uris()
 {
   if (Frontend::COUNT <= 0)
   {
@@ -446,39 +481,16 @@ int Routes::registerAll(httpd_handle_t* server_handle, httpd_handle_t* stream_ha
     uris[i + 1] = {
         .uri = file.path,
         .method = HTTP_GET,
-        .handler = [](httpd_req_t* req) -> esp_err_t
-        {
-          if (!handle_cors(req))
-            return ESP_OK;
-
-          const Frontend::SourceFile* file = static_cast<const Frontend::SourceFile*>(req->user_ctx);
-
-          Logger.printf("(File [%s] requested.)\n", file->path);
-          httpd_resp_set_type(req, file->content_type);
-          httpd_resp_set_hdr(req, "Content-Encoding", Frontend::ENCODING);
-
-          const unsigned long send_start = millis();
-          const esp_err_t res = httpd_resp_send(req, reinterpret_cast<const char*>(file->source), file->length);
-          const unsigned long send_duration = millis() - send_start;
-          if (res != ESP_OK)
-          {
-            Logger.printf("Could not send file [%s] (%d dBm): %s\n", file->path, get_signal_strength(), esp_err_to_name(res));
-          }
-          else if (send_duration >= NetworkConstants::SLOW_SEND_THRESHOLD_MS)
-          {
-            Logger.printf("File [%s] took longer than expected to send: %u ms at %d dBm\n", file->path, send_duration, get_signal_strength());
-          }
-          // else
-          // {
-          //   Logger.printf("(File [%s] took %u ms to send at %d dBm.)\n", file->path, send_duration, get_signal_strength());
-          // }
-
-          return res;
-        },
+        .handler = Handler::frontend_file_handler,
         .user_ctx = const_cast<Frontend::SourceFile*>(&file) };
 
     Logger.printf("Created URI for [%s] (%s)\n", file.path, file.content_type);
   }
+}
+
+int Routes::registerAll(httpd_handle_t* server_handle, httpd_handle_t* stream_handle)
+{
+  build_server_uris();
 
   for (const httpd_uri_t& uri : uris)
   {

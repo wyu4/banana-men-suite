@@ -20,6 +20,7 @@ use tokio::time::sleep;
 
 use crate::components::BoardPanel;
 use crate::components::CameraPanel;
+use crate::components::RestartPanel;
 use crate::components::SettingsPanel;
 use crate::components::{use_board_websocket, SocketAction};
 
@@ -100,6 +101,7 @@ struct AppContext {
   phase: Signal<Phase>,
   connection_status: Signal<ConnectionStatus>,
   settings_open: Signal<bool>,
+  restart_open: Signal<bool>,
 }
 
 #[cfg(feature = "desktop")]
@@ -143,6 +145,7 @@ fn App() -> Element {
   let mut phase = use_signal(|| Phase::Idle);
   let connection = use_signal(|| ConnectionStatus::Connecting);
   let settings_open = use_signal(|| false);
+  let restart_open = use_signal(|| false);
   let board_metadata = use_hook(BoardMetadata::new);
 
   use_context_provider(|| AppContext {
@@ -152,6 +155,7 @@ fn App() -> Element {
     phase: phase,
     connection_status: connection,
     settings_open: settings_open,
+    restart_open: restart_open,
   });
 
   // E-stop
@@ -261,6 +265,14 @@ fn App() -> Element {
         div {
           class: "absolute w-full h-full bg-black/50 backdrop-blur-xs flex flex-col justify-center items-center p-5 z-10",
           SettingsPanel{}
+        }
+      }
+
+      // Restart
+      if restart_open() == true {
+        div {
+          class: "absolute w-full h-full bg-black/50 backdrop-blur-xs flex flex-col justify-center items-center p-5 z-10",
+          RestartPanel{}
         }
       }
     }
