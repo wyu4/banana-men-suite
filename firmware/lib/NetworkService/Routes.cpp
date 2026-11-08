@@ -65,12 +65,21 @@ bool handle_cors(httpd_req_t* req)
 }
 
 namespace SocketHandler {
+  static httpd_handle_t ws_server = NULL;
+
   struct async_response_ctx {
     httpd_handle_t handle;
     int descriptor;
   };
 
-  static httpd_handle_t ws_server = NULL;
+  struct async_response_msg {
+    async_response_ctx* context;
+    char* message;
+    async_response_msg(async_response_ctx* context, char* message) : context(context), message(message) {
+
+    }
+  };
+
   static TaskHandle_t broadcast_task = NULL;
   static TaskHandle_t ping_check_task = NULL;
   static std::atomic<int> ws_file_desc{ -1 };
@@ -126,34 +135,56 @@ namespace SocketHandler {
     }
   }
 
-  void async_send_metadata(void* arg) {
+  void async_send_message(void* arg) {
     httpd_ws_frame_t ws_frame;
 
-    struct async_response_ctx* context = (async_response_ctx*)arg;
-
-    const uint32_t total_flash = esp_ota_get_running_partition()->size;
-    const uint32_t free_flash = total_flash - ESP.getSketchSize();
-
-    char body[NetworkConstants::SOCKET_METADATA_CAPACITY];
-    int length = snprintf(body, sizeof(body),
-      "meta:%u:%u:%u:%u:%u:%u:%u:%u:%.2f",
-      NetworkConstants::STREAM_PORT,
-      (unsigned)NetworkConstants::STREAM_INTERVAL_MS,
-      ESP.getFreePsram(),
-      ESP.getPsramSize(),
-      ESP.getFreeHeap(),
-      ESP.getHeapSize(),
-      free_flash,
-      total_flash,
-      temperatureRead());
+    struct async_response_msg* msg = (async_response_msg*)arg;
+    async_response_ctx* context = msg->context;
+    char* body = msg->message;
 
     memset(&ws_frame, 0, sizeof(httpd_ws_frame_t));
     ws_frame.payload = (uint8_t*)body;
-    ws_frame.len = length;
+    ws_frame.len = strlen(body);
     ws_frame.type = HTTPD_WS_TYPE_TEXT;
 
     httpd_ws_send_frame_async(context->handle, context->descriptor, &ws_frame);
+    free(body);
     free(context);
+    free(msg);
+  }
+
+  void send_message(const char* str) {
+    int file_descriptor = ws_file_desc.load();
+    if (file_descriptor < 0) return;
+
+    char* body = strdup(str);
+    if (!body) {
+      Serial.println("ERROR WHILE SENDING MESSAGE: NO MEMORY TO CLONE BODY.");
+      return;
+    }
+
+    struct async_response_msg* msg = (async_response_msg*)malloc(sizeof(async_response_msg));
+    struct async_response_ctx* context = (async_response_ctx*)malloc(sizeof(async_response_ctx));
+    if (!msg) {
+      free(body);
+      return;
+    };
+    if (!context) {
+      free(body);
+      free(msg);
+      return;
+    };
+    context->handle = ws_server;
+    context->descriptor = file_descriptor;
+
+    msg->context = context;
+    msg->message = body;
+
+    if (httpd_queue_work(ws_server, async_send_message, msg) != ESP_OK) {
+      free(body);
+      free(context);
+      free(msg);
+    };
   }
 
   static void broadcast_loop(void*) {
@@ -161,15 +192,23 @@ namespace SocketHandler {
     while (true) {
       vTaskDelayUntil(&last_tick, pdMS_TO_TICKS(NetworkConstants::SOCKET_METADATA_INTERVAL_MS));
 
-      int file_descriptor = ws_file_desc.load();
-      if (file_descriptor < 0) continue;
+      const uint32_t total_flash = esp_ota_get_running_partition()->size;
+      const uint32_t free_flash = total_flash - ESP.getSketchSize();
 
-      struct async_response_ctx* context = (async_response_ctx*)malloc(sizeof(async_response_ctx));
-      if (!context) continue;
-      context->handle = ws_server;
-      context->descriptor = file_descriptor;
+      char body[NetworkConstants::SOCKET_METADATA_CAPACITY];
+      snprintf(body, sizeof(body),
+        "meta:%u:%u:%u:%u:%u:%u:%u:%u:%.2f\0",
+        NetworkConstants::STREAM_PORT,
+        (unsigned)NetworkConstants::STREAM_INTERVAL_MS,
+        ESP.getFreePsram(),
+        ESP.getPsramSize(),
+        ESP.getFreeHeap(),
+        ESP.getHeapSize(),
+        free_flash,
+        total_flash,
+        temperatureRead());
 
-      if (httpd_queue_work(ws_server, async_send_metadata, context) != ESP_OK) free(context);
+      send_message(body);
     }
   }
 

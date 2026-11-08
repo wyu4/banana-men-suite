@@ -35,7 +35,7 @@ int find_clean_channel() {
 
   // Scan the network
   WiFi.mode(WIFI_STA);
-  const int network_count = WiFi.scanNetworks();
+  const int network_count = WiFi.scanNetworks(false, true);
 
   // Iterate through each network and add strength to channel
   for (int i = 0; i < network_count; i++) {
@@ -143,7 +143,7 @@ int launch_wifi(void (*on_disconnect)())
   }
 
   esp_wifi_set_bandwidth(WIFI_IF_AP, NetworkConstants::BANDWIDTH);
-  WiFi.setTxPower(WIFI_POWER_8_5dBm);
+  WiFi.setTxPower(WIFI_POWER_15dBm);
 
   Logger.println("Access Point created!");
   Logger.print("AP IP Address: ");
