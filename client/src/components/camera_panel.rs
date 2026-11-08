@@ -8,7 +8,7 @@ use tokio::time::{self, sleep};
 use crate::{AppContext, ConnectionStatus};
 
 const REFRESH_INTERVAL_MS: u64 = 5000;
-const TIMEOUT_INTERVAL_MS: u64 = 10000;
+const TIMEOUT_INTERVAL_MS: u64 = 3000;
 
 #[derive(Clone, PartialEq, Copy)]
 enum StreamState {
@@ -24,13 +24,15 @@ pub fn CameraPanel(#[props(default)] class: String) -> Element {
   let connection = context.connection_status;
   let mut stream_state = use_signal(|| StreamState::StreamUnavailable);
   let frame_src = use_signal::<Option<String>>(|| None);
+  let stream_url =
+    use_memo(move || format!("http://{}:{}", (metadata.ip)(), (metadata.stream_port)()));
 
   use_resource(move || async move {
     if connection() != ConnectionStatus::Connected {
       stream_state.set(StreamState::StreamUnavailable);
       return;
     }
-    let url = format!("http://{}:{}", (metadata.ip)(), (metadata.stream_port)());
+    let url = stream_url();
     let client = reqwest::Client::new();
     loop {
       stream_state.set(StreamState::Connecting);
