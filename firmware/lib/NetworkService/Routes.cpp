@@ -197,7 +197,7 @@ namespace SocketHandler {
 
       char body[NetworkConstants::SOCKET_METADATA_CAPACITY];
       snprintf(body, sizeof(body),
-        "meta:%u:%u:%u:%u:%u:%u:%u:%u:%.2f\0",
+        "meta;%u;%u;%u;%u;%u;%u;%u;%u;%.2f\0",
         NetworkConstants::STREAM_PORT,
         (unsigned)NetworkConstants::STREAM_INTERVAL_MS,
         ESP.getFreePsram(),
