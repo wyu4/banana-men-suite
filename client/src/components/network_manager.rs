@@ -23,9 +23,11 @@ use tokio_tungstenite::WebSocketStream;
 
 use crate::BoardMetadata;
 use crate::ConnectionStatus;
+use crate::Log;
 
 const RECV_TIMEOUT_MS: u64 = 5000;
 const RETRY_TIMEOUT_MS: u64 = 10000;
+const MAX_LOGS: usize = 300;
 
 type Socket = WebSocketStream<MaybeTlsStream<TcpStream>>;
 pub enum SocketAction {
@@ -216,6 +218,8 @@ fn handle_message(metadata: &mut BoardMetadata, text: &str) {
   println!("Received websocket message: \"{text}\"");
   if text.starts_with("meta") {
     deserialize_metadata(metadata, text);
+  } else if let Some(payload) = text.strip_prefix("msg;") {
+    deserialize_message_payload(metadata, payload);
   }
 }
 
@@ -223,6 +227,21 @@ macro_rules! pfield {
   ($slice:ident) => {
     $slice.parse().unwrap_or_default()
   };
+}
+
+fn deserialize_message_payload(metadata: &mut BoardMetadata, payload: &str) {
+  if let Some((timestamp, message)) = payload.split_once(";") {
+    let mut v = metadata.logs.write();
+    while v.len() > MAX_LOGS {
+      v.remove(0);
+    }
+    v.push(Log {
+      timestamp: timestamp.to_string(),
+      message: message.to_string(),
+    });
+  } else {
+    eprintln!("Received message \"{}\" is not valid.", payload);
+  }
 }
 
 /**
@@ -253,9 +272,9 @@ macro_rules! pfield {
  * 10 - max voltage
  */
 fn deserialize_metadata(metadata: &mut BoardMetadata, text: &str) {
-  match text.strip_prefix("meta:") {
+  match text.strip_prefix("meta;") {
     Some(value) => {
-      value.split(":").enumerate().for_each(|(i, v)| match i {
+      value.split(";").enumerate().for_each(|(i, v)| match i {
         0 => metadata.stream_port.set(String::from(v)),
         1 => metadata.stream_interval_ms.set(pfield!(v)),
         2 => metadata.psram_free.set(pfield!(v)),

@@ -36,6 +36,27 @@
   h1 {
     @apply font-bold;
   }
+
+  .console {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-txt) transparent;
+  }
+
+  @supports not (scrollbar-color: auto) {
+    .console::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    .console::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .console::-webkit-scrollbar-thumb {
+      background-color: var(--color-txt);
+      border-radius: 9999px;
+    }
+  }
 }
 
 @theme {

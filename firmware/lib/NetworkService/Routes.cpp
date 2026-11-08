@@ -94,7 +94,7 @@ namespace SocketHandler {
 
     // Split the payload
     for (size_t i = 0; i < length; i++) {
-      if (casted_payload[i] != ':') {
+      if (casted_payload[i] != ';') {
         continue;
       }
       if (chunk_count >= NetworkConstants::SOCKET_RECV_CHUNK_COUNT_CAPACITY) {

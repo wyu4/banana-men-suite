@@ -49,7 +49,7 @@ void TimestampLogger::emit_line(const char* line, size_t len)
   xSemaphoreGive(mutex_handle);
 
   char ws_buffer[Constants::LoggerConstants::LINE_CAPACITY + 32];
-  snprintf(ws_buffer, sizeof(ws_buffer), "msg:%s:%s", timestamp, line);
+  snprintf(ws_buffer, sizeof(ws_buffer), "msg;%s;%s", timestamp, line);
   SocketHandler::send_message(ws_buffer);
 }
 

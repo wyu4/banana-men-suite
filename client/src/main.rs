@@ -20,6 +20,7 @@ use tokio::time::sleep;
 
 use crate::components::BoardPanel;
 use crate::components::CameraPanel;
+use crate::components::ConsolePanel;
 use crate::components::RestartPanel;
 use crate::components::SettingsPanel;
 use crate::components::{use_board_websocket, SocketAction};
@@ -56,6 +57,12 @@ impl fmt::Display for ConnectionStatus {
   }
 }
 
+#[derive(Clone, PartialEq)]
+struct Log {
+  timestamp: String,
+  message: String,
+}
+
 #[derive(Clone, PartialEq, Copy)]
 struct BoardMetadata {
   ip: Signal<String>,
@@ -71,6 +78,7 @@ struct BoardMetadata {
   temperature: Signal<f32>,
   voltage: Signal<f32>,
   max_voltage: Signal<f32>,
+  logs: Signal<Vec<Log>>,
 }
 
 impl BoardMetadata {
@@ -89,6 +97,7 @@ impl BoardMetadata {
       temperature: Signal::new(0_f32),
       voltage: Signal::new(0_f32),
       max_voltage: Signal::new(12.6_f32),
+      logs: Signal::new(Vec::<Log>::new()),
     }
   }
 }
@@ -253,11 +262,9 @@ fn App() -> Element {
 
       // Bottom
       div {
-        class: "relative self-stretch col-start-1 col-span-2 row-start-2 row-span-1 flex flex-row justify-center items-center gap-5",
-        ControlPanel { class: "self-stretch" }
-        div {
-          class: "widget relative rounded-xl self-stretch flex-1"
-        }
+        class: "relative self-stretch col-start-1 col-span-2 row-start-2 row-span-1 flex flex-row justify-center items-center gap-5 overflow-clip",
+        ControlPanel { }
+        ConsolePanel { }
       }
 
       // Settings

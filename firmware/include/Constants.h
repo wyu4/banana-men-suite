@@ -29,7 +29,7 @@ namespace Constants
   {
     constexpr wifi_bandwidth_t BANDWIDTH = WIFI_BW_HT20;
     constexpr size_t STACK_SIZE = 4096 * 3;
-    // constexpr int WIFI_CHANNEL_WHITELIST[] = { 1, 6, 11 }; // Channels 1-12
+    // constexpr int WIFI_CHANNEL_WHITELIST[] = { 1, 6, 11 };
     constexpr int WIFI_CHANNEL_WHITELIST[] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 };
     constexpr int MAX_CLIENTS = 1;
     constexpr uint8_t LOCAL_IP[] = { 10, 0, 0, 2 };
