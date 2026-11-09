@@ -7,7 +7,7 @@
 #define FPS_30 34
 #define FPS_60 17
 
-// Pin layouts: https://www.espboards.dev/esp32/esp32wrover/
+// Pin layouts: https://www.atomic14.com/esp32/modules/esp32-s3-wroom-1/
 
 namespace Constants
 {
@@ -15,66 +15,54 @@ namespace Constants
   constexpr uint32_t WDT_PANIC_LOOP_TIMEOUT_S = 1;
 
   namespace PinConstants {
-    namespace Motor {
-      constexpr uint8_t MOTOR_LEFT = 15;
-      constexpr uint8_t MOTOR_RIGHT = 2;
+    constexpr uint8_t BATTERY_INPUT = 3;
 
-      constexpr uint8_t ENCODER_LEFT_A = 13;
-      constexpr uint8_t ENCODER_LEFT_B = 14;
-      constexpr uint8_t ENCODER_RIGHT_A = 32;
-      constexpr uint8_t ENCODER_RIGHT_B = 33;
+    namespace Motor {
+      constexpr uint8_t MOTOR_LEFT_SPEED = 14;
+      constexpr uint8_t MOTOR_RIGHT_SPEED = 41;
+      constexpr uint8_t MOTOR_LEFT_DIR_FWD = 42;
+      constexpr uint8_t MOTOR_LEFT_DIR_BWD = 47;
+      constexpr uint8_t MOTOR_RIGHT_DIR_FWD = 38;
+      constexpr uint8_t MOTOR_RIGHT_DIR_BWD = 39;
+
+      constexpr uint8_t ENCODER_LEFT_A = 21;
+      constexpr uint8_t ENCODER_LEFT_B = 40;
+      constexpr uint8_t ENCODER_RIGHT_A = 19;
+      constexpr uint8_t ENCODER_RIGHT_B = 20;
     }
 
     namespace Camera {
       // Connections for the 24-pin FPC connector
       // https://github.com/espressif/arduino-esp32/blob/master/libraries/ESP32/examples/Camera/CameraWebServer/camera_pins.h
 
-      // ESP32 WROVER
-      constexpr int XCLK_GPIO_NUM = 21;
-      constexpr int SIOD_GPIO_NUM = 26;
-      constexpr int SIOC_GPIO_NUM = 27;
+      // ESP32 S3 WROOM (uses 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18)
+      constexpr int XCLK_GPIO_NUM = 15;
+      constexpr int SIOD_GPIO_NUM = 4;
+      constexpr int SIOC_GPIO_NUM = 5;
       constexpr int RESET_GPIO_NUM = -1;
       constexpr int PWDN_GPIO_NUM = -1;
-      constexpr int Y9_GPIO_NUM = 35;
-      constexpr int Y8_GPIO_NUM = 34;
-      constexpr int Y7_GPIO_NUM = 39;
-      constexpr int Y6_GPIO_NUM = 36;
-      constexpr int Y5_GPIO_NUM = 19;
-      constexpr int Y4_GPIO_NUM = 18;
-      constexpr int Y3_GPIO_NUM = 5;
-      constexpr int Y2_GPIO_NUM = 4;
-      constexpr int VSYNC = 25;
-      constexpr int HREF = 23;
-      constexpr int PCLK = 22;
-
-      // ESP32 S3 WROOM
-      // constexpr int XCLK_GPIO_NUM = 15;
-      // constexpr int SIOD_GPIO_NUM = 4;
-      // constexpr int SIOC_GPIO_NUM = 5;
-      // constexpr int RESET_GPIO_NUM = -1;
-      // constexpr int PWDN_GPIO_NUM = -1;
-      // constexpr int Y9_GPIO_NUM = 16;
-      // constexpr int Y8_GPIO_NUM = 17;
-      // constexpr int Y7_GPIO_NUM = 18;
-      // constexpr int Y6_GPIO_NUM = 12;
-      // constexpr int Y5_GPIO_NUM = 10;
-      // constexpr int Y4_GPIO_NUM = 8;
-      // constexpr int Y3_GPIO_NUM = 9;
-      // constexpr int Y2_GPIO_NUM = 11;
-      // constexpr int VSYNC = 6;
-      // constexpr int HREF = 7;
-      // constexpr int PCLK = 13;
+      constexpr int Y9_GPIO_NUM = 16;
+      constexpr int Y8_GPIO_NUM = 17;
+      constexpr int Y7_GPIO_NUM = 18;
+      constexpr int Y6_GPIO_NUM = 12;
+      constexpr int Y5_GPIO_NUM = 10;
+      constexpr int Y4_GPIO_NUM = 8;
+      constexpr int Y3_GPIO_NUM = 9;
+      constexpr int Y2_GPIO_NUM = 11;
+      constexpr int VSYNC = 6;
+      constexpr int HREF = 7;
+      constexpr int PCLK = 13;
     }
 
     namespace IMU {
-      // These can share the SIOD/SIOC pins with the OV3660
+      // These share the SIOD/SIOC pins with the OV3660
       constexpr uint8_t IMU_SDA = Camera::SIOD_GPIO_NUM;
       constexpr uint8_t IMU_SCL = Camera::SIOC_GPIO_NUM;
     }
 
     namespace Ultrasonic {
-      constexpr uint8_t ULTRASONIC_TRIG = 0; // Pullup 10K
-      constexpr uint8_t ULTRASONIC_ECHO = 12;
+      constexpr uint8_t ULTRASONIC_TRIG = 1;
+      constexpr uint8_t ULTRASONIC_ECHO = 2;
     }
   };
 
