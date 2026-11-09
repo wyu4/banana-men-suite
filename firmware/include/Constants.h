@@ -89,7 +89,7 @@ namespace Constants
     constexpr wifi_bandwidth_t BANDWIDTH = WIFI_BW_HT20;
     constexpr size_t STACK_SIZE = 4096 * 3;
     // constexpr int WIFI_CHANNEL_WHITELIST[] = { 1, 6, 11 };
-    constexpr int WIFI_CHANNEL_WHITELIST[] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 };
+    constexpr int WIFI_CHANNEL_WHITELIST[] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 };
     constexpr int MAX_CLIENTS = 1;
     constexpr uint8_t LOCAL_IP[] = { 10, 0, 0, 2 };
     constexpr uint8_t GATEWAY[] = { 10, 0, 0, 2 };
@@ -129,13 +129,13 @@ namespace Constants
     // Image constexprants
     constexpr pixformat_t FORMAT = PIXFORMAT_JPEG;
     constexpr framesize_t FRAME_SIZE = FRAMESIZE_QVGA;
-    constexpr int OUTPUT_QUALITY = 20; // 0-63, lower = higher quality
+    constexpr int OUTPUT_QUALITY = 10; // 0-63, lower = higher quality
     constexpr int FRAME_BUFFER_COUNT = 2;
     constexpr camera_fb_location_t FRAME_BUFFER_LOCATION = CAMERA_FB_IN_PSRAM;
     constexpr camera_grab_mode_t GRAB_MODE = CAMERA_GRAB_LATEST;
     constexpr bool FLIPPED = true;
     constexpr int BRIGHTNESS = 0;
-    constexpr int SATURATION = -2;
+    constexpr int SATURATION = 2;
   }
 
   namespace UltrasonicConstants
