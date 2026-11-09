@@ -39,4 +39,10 @@ namespace Sensor
     bool last_a = false;
     bool last_b = false;
   };
+
+  struct Battery
+  {
+    // static void init();
+    static float read_voltage();
+  };
 }

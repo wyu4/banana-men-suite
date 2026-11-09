@@ -12,6 +12,7 @@
 namespace Constants
 {
   constexpr unsigned long LOOP_OVERRUN_THRESHOLD_MS = 20;
+  constexpr uint16_t ADC_MAX = 4095;
   constexpr uint32_t WDT_PANIC_LOOP_TIMEOUT_S = 1;
 
   namespace PinConstants {
@@ -153,4 +154,12 @@ namespace Constants
     const char DEFAULT_INSTANT_CMD_ALIAS[] = "Unnamed Instant Command";
   }
 
+  namespace BatteryConstants {
+    constexpr float REFERENCE_VOLTAGE = 5;
+    constexpr float MAX_VOLTAGE = 12.6;
+    constexpr float DIVIDING_FACTOR = 3.0;
+
+    constexpr float ADC_TO_REFERENCE = BatteryConstants::REFERENCE_VOLTAGE / ADC_MAX;
+    constexpr float ADC_TO_BATTERY = ADC_TO_REFERENCE * DIVIDING_FACTOR;
+  };
 }
