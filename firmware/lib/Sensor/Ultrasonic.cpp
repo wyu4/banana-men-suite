@@ -2,8 +2,8 @@
 #include "Constants.h"
 #include <Logger.h>
 
-#define trig_pin UltrasonicConstants::TRIG_PIN
-#define echo_pin UltrasonicConstants::ECHO_PIN
+#define trig_pin PinConstants::Ultrasonic::ULTRASONIC_TRIG
+#define echo_pin PinConstants::Ultrasonic::ULTRASONIC_ECHO
 
 using namespace Constants;
 using namespace Sensor;

@@ -11,22 +11,22 @@ int Camera::init()
 
   // Mapping pins
   camera_config_t cam_config = {};
-  cam_config.pin_pwdn = CameraConstants::PWDN_GPIO_NUM;
-  cam_config.pin_reset = CameraConstants::RESET_GPIO_NUM;
-  cam_config.pin_xclk = CameraConstants::XCLK_GPIO_NUM;
-  cam_config.pin_sccb_sda = CameraConstants::SIOD_GPIO_NUM;
-  cam_config.pin_sccb_scl = CameraConstants::SIOC_GPIO_NUM;
-  cam_config.pin_d7 = CameraConstants::Y9_GPIO_NUM;
-  cam_config.pin_d6 = CameraConstants::Y8_GPIO_NUM;
-  cam_config.pin_d5 = CameraConstants::Y7_GPIO_NUM;
-  cam_config.pin_d4 = CameraConstants::Y6_GPIO_NUM;
-  cam_config.pin_d3 = CameraConstants::Y5_GPIO_NUM;
-  cam_config.pin_d2 = CameraConstants::Y4_GPIO_NUM;
-  cam_config.pin_d1 = CameraConstants::Y3_GPIO_NUM;
-  cam_config.pin_d0 = CameraConstants::Y2_GPIO_NUM;
-  cam_config.pin_vsync = CameraConstants::VSYNC;
-  cam_config.pin_href = CameraConstants::HREF;
-  cam_config.pin_pclk = CameraConstants::PCLK;
+  cam_config.pin_pwdn = PinConstants::Camera::PWDN_GPIO_NUM;
+  cam_config.pin_reset = PinConstants::Camera::RESET_GPIO_NUM;
+  cam_config.pin_xclk = PinConstants::Camera::XCLK_GPIO_NUM;
+  cam_config.pin_sccb_sda = PinConstants::Camera::SIOD_GPIO_NUM;
+  cam_config.pin_sccb_scl = PinConstants::Camera::SIOC_GPIO_NUM;
+  cam_config.pin_d7 = PinConstants::Camera::Y9_GPIO_NUM;
+  cam_config.pin_d6 = PinConstants::Camera::Y8_GPIO_NUM;
+  cam_config.pin_d5 = PinConstants::Camera::Y7_GPIO_NUM;
+  cam_config.pin_d4 = PinConstants::Camera::Y6_GPIO_NUM;
+  cam_config.pin_d3 = PinConstants::Camera::Y5_GPIO_NUM;
+  cam_config.pin_d2 = PinConstants::Camera::Y4_GPIO_NUM;
+  cam_config.pin_d1 = PinConstants::Camera::Y3_GPIO_NUM;
+  cam_config.pin_d0 = PinConstants::Camera::Y2_GPIO_NUM;
+  cam_config.pin_vsync = PinConstants::Camera::VSYNC;
+  cam_config.pin_href = PinConstants::Camera::HREF;
+  cam_config.pin_pclk = PinConstants::Camera::PCLK;
 
   // Configure clock
   cam_config.xclk_freq_hz = CameraConstants::XCLK_FREQ;

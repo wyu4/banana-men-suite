@@ -7,15 +7,81 @@
 #define FPS_30 34
 #define FPS_60 17
 
+// Pin layouts: https://www.espboards.dev/esp32/esp32wrover/
+
 namespace Constants
 {
   constexpr unsigned long LOOP_OVERRUN_THRESHOLD_MS = 20;
   constexpr uint32_t WDT_PANIC_LOOP_TIMEOUT_S = 1;
 
+  namespace PinConstants {
+    namespace Motor {
+      constexpr uint8_t MOTOR_LEFT = 15;
+      constexpr uint8_t MOTOR_RIGHT = 2;
+
+      constexpr uint8_t ENCODER_LEFT_A = 13;
+      constexpr uint8_t ENCODER_LEFT_B = 14;
+      constexpr uint8_t ENCODER_RIGHT_A = 32;
+      constexpr uint8_t ENCODER_RIGHT_B = 33;
+    }
+
+    namespace Camera {
+      // Connections for the 24-pin FPC connector
+      // https://github.com/espressif/arduino-esp32/blob/master/libraries/ESP32/examples/Camera/CameraWebServer/camera_pins.h
+
+      // ESP32 WROVER
+      constexpr int XCLK_GPIO_NUM = 21;
+      constexpr int SIOD_GPIO_NUM = 26;
+      constexpr int SIOC_GPIO_NUM = 27;
+      constexpr int RESET_GPIO_NUM = -1;
+      constexpr int PWDN_GPIO_NUM = -1;
+      constexpr int Y9_GPIO_NUM = 35;
+      constexpr int Y8_GPIO_NUM = 34;
+      constexpr int Y7_GPIO_NUM = 39;
+      constexpr int Y6_GPIO_NUM = 36;
+      constexpr int Y5_GPIO_NUM = 19;
+      constexpr int Y4_GPIO_NUM = 18;
+      constexpr int Y3_GPIO_NUM = 5;
+      constexpr int Y2_GPIO_NUM = 4;
+      constexpr int VSYNC = 25;
+      constexpr int HREF = 23;
+      constexpr int PCLK = 22;
+
+      // ESP32 S3 WROOM
+      // constexpr int XCLK_GPIO_NUM = 15;
+      // constexpr int SIOD_GPIO_NUM = 4;
+      // constexpr int SIOC_GPIO_NUM = 5;
+      // constexpr int RESET_GPIO_NUM = -1;
+      // constexpr int PWDN_GPIO_NUM = -1;
+      // constexpr int Y9_GPIO_NUM = 16;
+      // constexpr int Y8_GPIO_NUM = 17;
+      // constexpr int Y7_GPIO_NUM = 18;
+      // constexpr int Y6_GPIO_NUM = 12;
+      // constexpr int Y5_GPIO_NUM = 10;
+      // constexpr int Y4_GPIO_NUM = 8;
+      // constexpr int Y3_GPIO_NUM = 9;
+      // constexpr int Y2_GPIO_NUM = 11;
+      // constexpr int VSYNC = 6;
+      // constexpr int HREF = 7;
+      // constexpr int PCLK = 13;
+    }
+
+    namespace IMU {
+      // These can share the SIOD/SIOC pins with the OV3660
+      constexpr uint8_t IMU_SDA = Camera::SIOD_GPIO_NUM;
+      constexpr uint8_t IMU_SCL = Camera::SIOC_GPIO_NUM;
+    }
+
+    namespace Ultrasonic {
+      constexpr uint8_t ULTRASONIC_TRIG = 0; // Pullup 10K
+      constexpr uint8_t ULTRASONIC_ECHO = 12;
+    }
+  };
+
   namespace LoggerConstants
   {
     constexpr size_t LINE_CAPACITY = 256;
-  }
+  };
 
   namespace MotorConstants
   {
@@ -23,6 +89,10 @@ namespace Constants
     constexpr uint8_t RESOLUTION = 11; // Bits
     constexpr int PWM_MIN = 1000;              // Minimum pulse width in microseconds
     constexpr int PWM_MAX = 2000;              // Maximum pulse width in microseconds
+
+    constexpr double MOTOR_REDUCTION = 1.0 / 30.0; // How much output rotation per motor rotation
+    constexpr uint16_t PULSES_PER_ROT = 11;
+    constexpr uint16_t COUNTS_PER_ROT = PULSES_PER_ROT * 4;
   };
 
   namespace NetworkConstants
@@ -62,25 +132,6 @@ namespace Constants
   {
     constexpr uint16_t CAMERA_PID = OV3660_PID;
 
-    // Connections for the 24-pin FPC connector
-    // https://github.com/espressif/arduino-esp32/blob/master/libraries/ESP32/examples/Camera/CameraWebServer/camera_pins.h
-    constexpr int XCLK_GPIO_NUM = 15;
-    constexpr int SIOD_GPIO_NUM = 4;
-    constexpr int SIOC_GPIO_NUM = 5;
-    constexpr int RESET_GPIO_NUM = -1;
-    constexpr int PWDN_GPIO_NUM = -1;
-    constexpr int Y9_GPIO_NUM = 16;
-    constexpr int Y8_GPIO_NUM = 17;
-    constexpr int Y7_GPIO_NUM = 18;
-    constexpr int Y6_GPIO_NUM = 12;
-    constexpr int Y5_GPIO_NUM = 10;
-    constexpr int Y4_GPIO_NUM = 8;
-    constexpr int Y3_GPIO_NUM = 9;
-    constexpr int Y2_GPIO_NUM = 11;
-    constexpr int VSYNC = 6;
-    constexpr int HREF = 7;
-    constexpr int PCLK = 13;
-
     // Clock constexprants
     constexpr uint32_t XCLK_FREQ = 20000000;
     constexpr ledc_channel_t LEDC_CHANNEL = LEDC_CHANNEL_0;
@@ -100,18 +151,10 @@ namespace Constants
 
   namespace UltrasonicConstants
   {
-    constexpr uint8_t TRIG_PIN = 1;
-    constexpr uint8_t ECHO_PIN = 2;
     constexpr float SOUND_VEL_CM_MICRS = 0.0343;
     constexpr float RANGE_CM = 20;
     constexpr unsigned long TIMEOUT_ALLOWANCE_MICRS = 1000;
     constexpr unsigned long TIMEOUT_MICRS = (2 * RANGE_CM / SOUND_VEL_CM_MICRS) + TIMEOUT_ALLOWANCE_MICRS;
-  }
-
-  namespace QuadratureEncoderConstants {
-    constexpr float MOTOR_REDUCTION = 1.0; // How much output rotation per motor rotation
-    constexpr uint16_t PULSES_PER_ROT = 11;
-    constexpr uint16_t COUNTS_PER_ROT = PULSES_PER_ROT * 4;
   }
 
   namespace CommandConstants

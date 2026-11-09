@@ -39,7 +39,7 @@ void QuadratureEncoder::update() {
 }
 
 double QuadratureEncoder::read_rotations() {
-  return (double)(counts.load()) / (double)QuadratureEncoderConstants::COUNTS_PER_ROT;
+  return (double)(counts.load()) / (double)MotorConstants::COUNTS_PER_ROT;
 }
 
 double QuadratureEncoder::read_deg() {

@@ -13,6 +13,27 @@ using namespace Commands;
 #define Phase RobotPhase::Phase;
 #define CHANNEL_WHITELIST NetworkConstants::WIFI_CHANNEL_WHITELIST
 
+// wifi_country_t country_config = {
+//   .cc = "JP",
+//   .schan = 1,
+//   .nchan = 14,
+//   .policy = WIFI_COUNTRY_POLICY_MANUAL
+// };
+
+wifi_country_t country_config = {
+  .cc = "CN",
+  .schan = 1,
+  .nchan = 13,
+  .policy = WIFI_COUNTRY_POLICY_MANUAL
+};
+
+// wifi_country_t country_config = {
+//   .cc = "01",
+//   .schan = 1,
+//   .nchan = 13,
+//   .policy = WIFI_COUNTRY_POLICY_MANUAL
+// };
+
 namespace Cache
 {
   static httpd_handle_t server_handle = NULL;
@@ -97,6 +118,8 @@ int launch_wifi(void (*on_disconnect)())
 
   int clean_channel = find_clean_channel();
   Logger.printf("Using WiFi channel %d.\n", clean_channel);
+
+  esp_wifi_set_country(&country_config);
 
   WiFi.mode(WIFI_AP);
 
