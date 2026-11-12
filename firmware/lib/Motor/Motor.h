@@ -5,11 +5,16 @@ namespace Motor
 {
   struct Controller
   {
-    const uint8_t channel;
+    Controller(uint8_t speed_pin, uint8_t dir_fwd_pin, uint8_t dir_bwd_pin, bool inverted);
+    void init();
+    void setPWM(float duty);
+    void cancel();
 
-    /**
-     * Initializes the motor controller with custom frequency (hertz) and resolution (bits)
-     */
-    Controller init(uint8_t pin, uint8_t channel);
+  private:
+    const bool inverted;
+    const uint8_t speed_pin;
+    const uint8_t dir_fwd_pin;
+    const uint8_t dir_bwd_pin;
+    const uint8_t speed_channel;
   };
 }

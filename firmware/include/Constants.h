@@ -74,10 +74,9 @@ namespace Constants
 
   namespace MotorConstants
   {
-    constexpr uint32_t FREQUENCY = 50; // Hz
-    constexpr uint8_t RESOLUTION = 11; // Bits
-    constexpr int PWM_MIN = 1000;              // Minimum pulse width in microseconds
-    constexpr int PWM_MAX = 2000;              // Maximum pulse width in microseconds
+    constexpr uint32_t FREQUENCY_HZ = 5000; // Hz
+    constexpr uint8_t RESOLUTION_BITS = 8; // Bits
+    const int MAX_PWM = powf(2, RESOLUTION_BITS) - 1;
 
     constexpr double MOTOR_REDUCTION = 1.0 / 30.0; // How much output rotation per motor rotation
     constexpr uint16_t PULSES_PER_ROT = 11;
