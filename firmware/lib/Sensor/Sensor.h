@@ -45,4 +45,9 @@ namespace Sensor
     // static void init();
     static float read_voltage();
   };
+
+  struct IMU
+  {
+    static void init();
+  };
 }
