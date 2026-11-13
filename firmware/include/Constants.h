@@ -1,7 +1,7 @@
 #pragma once
 #include <Arduino.h>
-#include <Adafruit_MPU6050.h>
 #include <esp_camera.h>
+#include "AdafruitSensors.h"
 #include <esp_wifi.h>
 
 #define FPS_10 100
@@ -149,6 +149,10 @@ namespace Constants
 
   namespace IMUConstants {
     constexpr uint8_t I2C_ADDRESS = MPU6050_I2CADDR_DEFAULT;
+    constexpr mpu6050_accel_range_t ACCEL_RANGE = MPU6050_RANGE_8_G;
+    constexpr mpu6050_gyro_range_t GYRO_RANGE = MPU6050_RANGE_500_DEG;
+    constexpr mpu6050_bandwidth_t FILTER_BANDWIDTH = MPU6050_BAND_21_HZ;
+    constexpr unsigned long INTERVAL_MS = 500;
   }
 
   namespace CommandConstants

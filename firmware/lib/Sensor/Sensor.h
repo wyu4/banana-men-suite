@@ -3,6 +3,7 @@
 #include <esp_camera.h>
 #include <Arduino.h>
 #include <atomic>
+#include "AdafruitSensors.h"
 
 namespace Sensor
 {
@@ -49,5 +50,9 @@ namespace Sensor
   struct IMU
   {
     static void init();
+    static void periodic();
+    static sensors_vec_t get_acceleration();
+    static sensors_vec_t get_gyro();
+    static float get_temperature_c();
   };
 }

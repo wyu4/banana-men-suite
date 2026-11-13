@@ -163,3 +163,8 @@ size_t CommandScheduler::get_byte_size()
 {
   return CommandConstants::SCHEDULE_CAPACITY * (size_t)sizeof(Command*);
 }
+
+static CommandScheduler default_scheduler;
+CommandScheduler* CommandScheduler::get_default() {
+  return &default_scheduler;
+}

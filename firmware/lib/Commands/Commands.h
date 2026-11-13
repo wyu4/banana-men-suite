@@ -128,6 +128,7 @@ namespace Commands
    */
   struct CommandScheduler
   {
+    static CommandScheduler* get_default();
     void schedule(Command* command);
     void unschedule(Command* command);
     void activate();
