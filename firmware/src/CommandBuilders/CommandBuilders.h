@@ -9,4 +9,6 @@ namespace IMUBuilder {
    */
   SequentialCommandGroup* build_periodic();
 
+  SequentialCommandGroup* build_log_test();
+
 }

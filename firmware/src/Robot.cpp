@@ -6,16 +6,22 @@
 
 using namespace Commands;
 
+static CommandScheduler idle_scheduler;
+
 void Robot::setup() {
   Sensor::IMU::init();
+
+  idle_scheduler.activate();
+  idle_scheduler.schedule(IMUBuilder::build_periodic());
+  idle_scheduler.schedule(IMUBuilder::build_log_test());
 }
 
 void Robot::robot_periodic() {
-
+  idle_scheduler.loop();
 }
 
 void Robot::enable_init() {
-  CommandScheduler::get_default()->schedule(IMUBuilder::build_periodic());
+
 }
 
 void Robot::disable_init() {

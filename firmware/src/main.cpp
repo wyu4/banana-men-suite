@@ -49,6 +49,8 @@ void periodic()
     }
   }
 
+  Robot::robot_periodic();
+
   if (!enabled) return;
 
   if (phase != previous_phase) {
@@ -59,8 +61,6 @@ void periodic()
     case Phase::AUTO: Logger.println(">>>>>>>>>> [Autonomous init]"); Robot::autonomous_init(); break;
     }
   }
-
-  Robot::robot_periodic();
 
   switch (phase) {
   case Phase::IDLE: Robot::idle_periodic(); break;

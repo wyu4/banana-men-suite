@@ -152,7 +152,8 @@ namespace Constants
     constexpr mpu6050_accel_range_t ACCEL_RANGE = MPU6050_RANGE_8_G;
     constexpr mpu6050_gyro_range_t GYRO_RANGE = MPU6050_RANGE_500_DEG;
     constexpr mpu6050_bandwidth_t FILTER_BANDWIDTH = MPU6050_BAND_21_HZ;
-    constexpr unsigned long INTERVAL_MS = 500;
+    constexpr unsigned int CALIBRATION_SAMPLE_NUM = 1000;
+    constexpr unsigned long INTERVAL_MS = 50;
   }
 
   namespace CommandConstants

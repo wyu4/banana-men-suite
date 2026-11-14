@@ -53,6 +53,7 @@ namespace Sensor
     static void periodic();
     static sensors_vec_t get_acceleration();
     static sensors_vec_t get_gyro();
+    static float get_yaw();
     static float get_temperature_c();
   };
 }
