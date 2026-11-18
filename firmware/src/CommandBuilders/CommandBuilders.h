@@ -1,0 +1,19 @@
+#pragma once
+#include "Commands.h"
+
+using namespace Commands;
+
+namespace IMUBuilder {
+  /**
+   * Build the update cycle command for the robot
+   */
+  SequentialCommandGroup* build_periodic();
+
+  SequentialCommandGroup* build_log_test();
+
+}
+
+namespace MotorBuilder {
+  Command* build_periodic();
+  SequentialCommandGroup* build_log_test();
+}

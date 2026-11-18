@@ -24,6 +24,7 @@ void QuadratureEncoder::update() {
 
   const bool a = digitalRead(ch_a) == HIGH;
   const bool b = digitalRead(ch_b) == HIGH;
+  // Logger.printf("A:[%u],B:[%u]\n", a ? 1 : 0, b ? 1 : 0);
 
   // Check if a or b changed (neither will ever change at the same time)
   if (a != last_a) {
@@ -39,7 +40,7 @@ void QuadratureEncoder::update() {
 }
 
 double QuadratureEncoder::read_rotations() {
-  return (double)(counts.load()) / (double)MotorConstants::COUNTS_PER_ROT;
+  return (double)(counts.load()) / (double)MotorConstants::COUNTS_PER_ROT * MotorConstants::MOTOR_REDUCTION;
 }
 
 double QuadratureEncoder::read_deg() {

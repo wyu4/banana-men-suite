@@ -7,8 +7,6 @@
 #include "Robot.h"
 
 using namespace Commands;
-
-CommandScheduler scheduler;
 #define Phase RobotPhase::Phase
 
 void setup()
@@ -19,7 +17,7 @@ void setup()
   Sensor::Camera::init();
   NetworkService::start();
 
-  Logger.printf("Command Scheduler's buffer consumed %zu bytes of space.\n", scheduler.get_byte_size());
+  Logger.printf("Command Scheduler's buffer consumed %zu bytes of space.\n", scheduler->get_byte_size());
 
   Robot::setup();
 
@@ -39,15 +37,19 @@ void periodic()
     previous_enabled = enabled;
 
     if (enabled) {
-      scheduler.activate();
+      scheduler->activate();
+      Robot::enable_init();
       Logger.println(">>>>>>>>>> [Commands enabled]");
     }
     else {
-      scheduler.deactivate();
+      scheduler->deactivate();
+      Robot::disable_init();
       previous_phase = Phase::NONE;
       Logger.println(">>>>>>>>>> [Commands disabled]");
     }
   }
+
+  Robot::robot_periodic();
 
   if (!enabled) return;
 
@@ -55,8 +57,8 @@ void periodic()
     previous_phase = phase;
     switch (phase) {
     case Phase::IDLE: Logger.println(">>>>>>>>>> [Idle init]"); Robot::idle_init(); break;
-    case Phase::TELEOP: Logger.println(">>>>>>>>>> [Teleop init]"); Robot::teleop_init(&scheduler); break;
-    case Phase::AUTO: Logger.println(">>>>>>>>>> [Autonomous init]"); Robot::autonomous_init(&scheduler); break;
+    case Phase::TELEOP: Logger.println(">>>>>>>>>> [Teleop init]"); Robot::teleop_init(); break;
+    case Phase::AUTO: Logger.println(">>>>>>>>>> [Autonomous init]"); Robot::autonomous_init(); break;
     }
   }
 
@@ -66,7 +68,7 @@ void periodic()
   case Phase::AUTO: Robot::autonomous_periodic(); break;
   }
 
-  scheduler.loop();
+  scheduler->loop();
 }
 
 void loop()

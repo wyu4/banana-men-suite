@@ -1,6 +1,7 @@
 #pragma once
 #include <Arduino.h>
 #include <esp_camera.h>
+#include "AdafruitSensors.h"
 #include <esp_wifi.h>
 
 #define FPS_10 100
@@ -57,6 +58,7 @@ namespace Constants
 
     namespace IMU {
       // These share the SIOD/SIOC pins with the OV3660
+      // Make sure AD0 is pulled low
       constexpr uint8_t IMU_SDA = Camera::SIOD_GPIO_NUM;
       constexpr uint8_t IMU_SCL = Camera::SIOC_GPIO_NUM;
     }
@@ -143,6 +145,15 @@ namespace Constants
     constexpr float RANGE_CM = 20;
     constexpr unsigned long TIMEOUT_ALLOWANCE_MICRS = 1000;
     constexpr unsigned long TIMEOUT_MICRS = (2 * RANGE_CM / SOUND_VEL_CM_MICRS) + TIMEOUT_ALLOWANCE_MICRS;
+  }
+
+  namespace IMUConstants {
+    constexpr uint8_t I2C_ADDRESS = MPU6050_I2CADDR_DEFAULT;
+    constexpr mpu6050_accel_range_t ACCEL_RANGE = MPU6050_RANGE_8_G;
+    constexpr mpu6050_gyro_range_t GYRO_RANGE = MPU6050_RANGE_500_DEG;
+    constexpr mpu6050_bandwidth_t FILTER_BANDWIDTH = MPU6050_BAND_21_HZ;
+    constexpr unsigned int CALIBRATION_SAMPLE_NUM = 200;
+    constexpr unsigned long INTERVAL_MS = 50;
   }
 
   namespace CommandConstants
