@@ -4,13 +4,15 @@
 #include "Logger.h"
 
 using namespace Constants;
+using namespace FuseService;
 using Sensor::IMU;
 
 static Adafruit_MPU6050 sensor;
 static sensors_event_t a, g, temperature;
 
-static float offset_yaw = 0;
+static float bias = 0;
 static float yaw_rad = 0;
+static float yaw_rate_rad_s = 0;
 static unsigned long prev_micros = 0;
 
 void IMU::init() {
@@ -36,9 +38,9 @@ void IMU::init() {
     // Logger.printf("+%frad/s\n", g.gyro.z);
     delay(5);
   }
-  offset_yaw = sum / (float)IMUConstants::CALIBRATION_SAMPLE_NUM;
+  bias = sum / (float)IMUConstants::CALIBRATION_SAMPLE_NUM;
 
-  Logger.printf("IMU calibrated, yaw offset of %frad/s.\n", offset_yaw);
+  Logger.printf("IMU calibrated, yaw offset of %frad/s.\n", bias);
   prev_micros = micros();
 }
 
@@ -51,7 +53,8 @@ void IMU::periodic() {
 
   // float increment = (g.gyro.z - offset_yaw) * dt_sec;
   // if (abs(increment)) {
-  yaw_rad += (g.gyro.z - offset_yaw) * dt_sec;
+  yaw_rate_rad_s = g.gyro.z;
+  yaw_rad += (yaw_rate_rad_s - bias) * dt_sec;
   // }
 
   if (yaw_rad > PI) yaw_rad -= 2 * PI;
@@ -72,4 +75,10 @@ float IMU::get_temperature_c() {
 
 float IMU::get_yaw() {
   return yaw_rad;
+}
+
+void IMU::fill_state(IMUState* state) {
+  state->bias = bias;
+  state->rate = yaw_rate_rad_s;
+  state->theta = yaw_rad;
 }
