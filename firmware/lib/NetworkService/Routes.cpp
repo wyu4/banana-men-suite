@@ -125,10 +125,38 @@ namespace SocketHandler {
     }
     else if (strcmp(tag, "restart") == 0) {
       Logger.println("Microcontroller reboot was requested by client via 'restart' tag.");
+      set_robot_xy(0, 0);
       set_robot_enabled(false);
       Serial.flush();
       vTaskDelay(pdMS_TO_TICKS(500));
       ESP.restart();
+    }
+    else if (strcmp(tag, "xy") == 0) {
+      char* raw_x = chunk_buffer[2];
+      char* raw_y = chunk_buffer[3];
+      int8_t x, y;
+      if (strcmp(raw_x, "1") == 0) {
+        x = 1;
+      }
+      else if (strcmp(raw_x, "-1") == 0) {
+        x = -1;
+      }
+      else {
+        x = 0;
+      }
+
+      if (strcmp(raw_y, "1") == 0) {
+        y = 1;
+      }
+      else if (strcmp(raw_y, "-1") == 0) {
+        y = -1;
+      }
+      else {
+        y = 0;
+      }
+
+      set_robot_xy(x, y);
+      last_ping_recv = millis();
     }
     else {
       Logger.printf("Websocket received unknown tag [%s].\n", tag);
@@ -222,6 +250,7 @@ namespace SocketHandler {
 
       if (httpd_ws_get_fd_info(ws_server, file_descriptor) != HTTPD_WS_CLIENT_WEBSOCKET) {
         ws_file_desc = -1;
+        set_robot_xy(0, 0);
         set_robot_enabled(false);
         // Logger.println("Websocket connection not found.");
         continue;

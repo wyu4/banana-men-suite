@@ -294,21 +294,25 @@ fn App() -> Element {
 
   use_resource(move || async move {
     loop {
+      // println!("{:?}", movement_metadata.to_str());
       if connection() != ConnectionStatus::Connected {
+        // sleep(Duration::from_millis(UPDATE_INT_MS)).await;
         break;
       }
 
-      let _ = ws.send(SocketAction::Send("ping".to_string()));
+      // movement_metadata.x.id();
+      // movement_metadata.y.id();
+      let _ = ws.send(SocketAction::Send(movement_metadata.to_str()));
 
       sleep(Duration::from_millis(UPDATE_INT_MS)).await;
     }
   });
 
-  use_effect(move || {
-    (movement_metadata.x)();
-    (movement_metadata.y)();
-    println!("Movement: {:?}", movement_metadata.to_str());
-  });
+  // use_effect(move || {
+  //   (movement_metadata.x)();
+  //   (movement_metadata.y)();
+  //   println!("Movement: {:?}", movement_metadata.to_str());
+  // });
 
   // // Test the voltage animation
   // let t = use_timeout(Duration::from_secs(2), move |_| {
