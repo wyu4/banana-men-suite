@@ -87,7 +87,7 @@ namespace SocketHandler {
 
   static void handle_websocket_receives(uint8_t** payload, size_t length) {
     char* casted_payload = (char*)*payload;
-    char* chunk_buffer[NetworkConstants::SOCKET_RECV_CHUNK_COUNT_CAPACITY];
+    char* chunk_buffer[NetworkConstants::SOCKET_RECV_CHUNK_COUNT_CAPACITY] = { nullptr };
     size_t chunk_count = 0;
 
     chunk_buffer[chunk_count++] = casted_payload;
@@ -108,6 +108,10 @@ namespace SocketHandler {
 
     const char* tag = chunk_buffer[0];
     if (strcmp(tag, "robotstate") == 0) {
+      if (chunk_count < 3) {
+        Logger.printf("Websocket 'robotstate' packet expects 3 chunks, got %u.\n", chunk_count);
+        return;
+      }
       // Logger.printf("Recv enabled: %s\n", chunk_buffer[1]);
       set_robot_enabled(strcmp(chunk_buffer[1], "1") == 0);
       if (strcmp(chunk_buffer[2], "teleop") == 0) {
@@ -132,8 +136,13 @@ namespace SocketHandler {
       ESP.restart();
     }
     else if (strcmp(tag, "xy") == 0) {
-      char* raw_x = chunk_buffer[2];
-      char* raw_y = chunk_buffer[3];
+      // Format: xy;<x>;<y>
+      if (chunk_count < 3) {
+        Logger.printf("Websocket 'xy' packet expects 3 chunks, got %u.\n", chunk_count);
+        return;
+      }
+      char* raw_x = chunk_buffer[1];
+      char* raw_y = chunk_buffer[2];
       int8_t x, y;
       if (strcmp(raw_x, "1") == 0) {
         x = 1;
@@ -529,39 +538,48 @@ static const httpd_uri_t websocket_uri = {
   .is_websocket = true,
 };
 
-static void build_server_uris()
+// Returns the number of entries in `uris` that were populated.
+static size_t build_server_uris()
 {
-  if (Frontend::COUNT <= 0)
-  {
-    Logger.println("WARNING - There are no frontend files to serve. This is usually because \"npm\" wasn't registered when building ./frontend/**.");
-  }
-
-  uris[0] = {
+  size_t count = 0;
+  uris[count++] = {
       .uri = "/metadata",
       .method = HTTP_GET,
       .handler = Handler::root_metadata_handler,
       .user_ctx = NULL };
 
-  for (size_t i = 0; i < Frontend::COUNT; i++)
-  {
-    const Frontend::SourceFile& file = Frontend::FILES[i];
+  if (NetworkConstants::FRONTEND_PANEL_ENABLED) {
+    if (Frontend::COUNT <= 0)
+    {
+      Logger.println("WARNING - There are no frontend files to serve. This is usually because \"npm\" wasn't registered when building ./frontend/**.");
+    }
+    for (size_t i = 0; i < Frontend::COUNT; i++)
+    {
+      const Frontend::SourceFile& file = Frontend::FILES[i];
 
-    uris[i + 1] = {
-        .uri = file.path,
-        .method = HTTP_GET,
-        .handler = Handler::frontend_file_handler,
-        .user_ctx = const_cast<Frontend::SourceFile*>(&file) };
+      uris[count++] = {
+          .uri = file.path,
+          .method = HTTP_GET,
+          .handler = Handler::frontend_file_handler,
+          .user_ctx = const_cast<Frontend::SourceFile*>(&file) };
 
-    Logger.printf("Created URI for [%s] (%s)\n", file.path, file.content_type);
+      Logger.printf("Created URI for [%s] (%s)\n", file.path, file.content_type);
+    }
   }
+  else {
+    Logger.println("Frontend hosting was disabled in constants. No frontend URIs are created.");
+  }
+
+  return count;
 }
 
 int Routes::registerAll(httpd_handle_t* server_handle, httpd_handle_t* stream_handle)
 {
-  build_server_uris();
+  const size_t uri_count = build_server_uris();
 
-  for (const httpd_uri_t& uri : uris)
+  for (size_t i = 0; i < uri_count; i++)
   {
+    const httpd_uri_t& uri = uris[i];
     if (httpd_register_uri_handler(*server_handle, &uri) != ESP_OK)
     {
       Logger.print(F("Could not register URI "));

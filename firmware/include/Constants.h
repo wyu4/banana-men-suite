@@ -91,6 +91,7 @@ namespace Constants
 
   namespace NetworkConstants
   {
+    constexpr bool FRONTEND_PANEL_ENABLED = false;
     constexpr wifi_bandwidth_t BANDWIDTH = WIFI_BW_HT20;
     constexpr size_t STACK_SIZE = 4096 * 3;
     // constexpr int WIFI_CHANNEL_WHITELIST[] = { 1, 6, 11 };
