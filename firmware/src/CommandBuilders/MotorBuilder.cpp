@@ -75,6 +75,22 @@ static Command* teleop_cmd = new Command("Motor_Encoder/Teleop",
     right_controller.cancel();
   });
 
+static Command* pushbutton_test = new Command("Motor_Encoder/PushButtonTest",
+  []() {
+    pinMode(1, INPUT_PULLDOWN);
+  },
+  []() {
+    bool should_run = digitalRead(1) == HIGH;
+    // Logger.printf("Should run: [%s]\n", should_run ? "y" : "n");
+    left_controller.setPWM(should_run ? 1 : 0);
+  },
+  []() {return false;},
+  [](bool _) {
+    left_controller.cancel();
+    right_controller.cancel();
+  }
+);
+
 Command* MotorBuilder::build_periodic() {
   return periodic_cmd;
 }
@@ -85,4 +101,8 @@ SequentialCommandGroup* MotorBuilder::build_log_test() {
 
 Command* MotorBuilder::build_teleop() {
   return teleop_cmd;
+}
+
+Command* MotorBuilder::build_push_test() {
+  return pushbutton_test;
 }
