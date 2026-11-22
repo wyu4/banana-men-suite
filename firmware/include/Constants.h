@@ -16,6 +16,7 @@ namespace Constants
   constexpr uint16_t ADC_MAX = 4095;
   constexpr uint32_t WDT_PANIC_LOOP_TIMEOUT_S = 1;
 
+  // Use UART port when writing to not interfere with encoders
   namespace PinConstants {
     constexpr uint8_t BATTERY_INPUT = 3;
 
