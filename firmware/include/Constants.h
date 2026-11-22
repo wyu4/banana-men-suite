@@ -79,14 +79,14 @@ namespace Constants
   {
     constexpr uint32_t LEFT_INVERTED = false;
     constexpr uint32_t RIGHT_INVERTED = true;
-    constexpr uint32_t FREQUENCY_HZ = 5000; // Hz
+    constexpr uint32_t FREQUENCY_HZ = 1000; // Hz
     constexpr uint8_t RESOLUTION_BITS = 8; // Bits
     const int MAX_PWM = powf(2, RESOLUTION_BITS) - 1;
 
     constexpr double MOTOR_REDUCTION = 1.0 / 30.0; // How much output rotation per motor rotation
     constexpr uint16_t PULSES_PER_ROT = 11;
     constexpr uint16_t COUNTS_PER_ROT = PULSES_PER_ROT * 4;
-    constexpr float MOTOR_SPEED = 0.25;
+    constexpr float MOTOR_SPEED = 1;
   };
 
   namespace NetworkConstants
@@ -170,9 +170,9 @@ namespace Constants
   }
 
   namespace BatteryConstants {
-    constexpr float REFERENCE_VOLTAGE = 5;
+    constexpr float REFERENCE_VOLTAGE = 3;
     constexpr float MAX_VOLTAGE = 12.6;
-    constexpr float DIVIDING_FACTOR = 3.0;
+    constexpr float DIVIDING_FACTOR = 4.2;
 
     constexpr float ADC_TO_REFERENCE = BatteryConstants::REFERENCE_VOLTAGE / ADC_MAX;
     constexpr float ADC_TO_BATTERY = ADC_TO_REFERENCE * DIVIDING_FACTOR;

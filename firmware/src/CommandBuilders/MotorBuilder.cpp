@@ -60,8 +60,11 @@ static SequentialCommandGroup* log_test_cmd = new SequentialCommandGroup(
 static Command* teleop_cmd = new Command("Motor_Encoder/Teleop",
   NULL,
   []() {
+
     int8_t x = RobotPhase::get_robot_x();
     int8_t y = RobotPhase::get_robot_y();
+
+    // Logger.printf("Received xy[%d][%d]\n", x, y);
 
     left_controller.setPWM((x + y) * MotorConstants::MOTOR_SPEED);
     right_controller.setPWM((y - x) * MotorConstants::MOTOR_SPEED);

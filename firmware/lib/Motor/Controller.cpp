@@ -2,8 +2,9 @@
 #include "Motor.h"
 #include "Constants.h"
 #include "Commands.h"
+#include "Logger.h"
 
-static uint8_t channel_count = 0;
+static uint8_t channel_count = 2;
 
 using namespace Constants;
 using namespace Motor;
@@ -17,7 +18,8 @@ Controller::Controller(uint8_t speed_pin, uint8_t dir_fwd_pin, uint8_t dir_bwd_p
 
 void Controller::init() {
   // Setup speed pin (the only one that needs to be accurate enough to warrant ledcSetup)
-  ledcSetup(speed_channel, MotorConstants::FREQUENCY_HZ, MotorConstants::RESOLUTION_BITS);
+  uint32_t res = ledcSetup(speed_channel, MotorConstants::FREQUENCY_HZ, MotorConstants::RESOLUTION_BITS);
+  Logger.printf("Motor on channel %u set up with frequency %uhz\n", speed_channel, res);
   ledcAttachPin(speed_pin, speed_channel);
 
   // Setup directional pins with basic high/low output
@@ -34,7 +36,9 @@ void Controller::setPWM(float duty) {
   digitalWrite(dir_bwd_pin, duty < 0 ? HIGH : LOW);
 
   float mag = abs(constrain(duty, -1, 1));
-  ledcWrite(speed_channel, mag * MotorConstants::MAX_PWM);
+  uint32_t output = mag * MotorConstants::MAX_PWM;
+  Logger.printf("Motor on ch[%u] output: %u\n", speed_channel, output);
+  ledcWrite(speed_channel, output);
 }
 
 void Controller::cancel() {
