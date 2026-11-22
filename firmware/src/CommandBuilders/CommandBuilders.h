@@ -16,4 +16,5 @@ namespace IMUBuilder {
 namespace MotorBuilder {
   Command* build_periodic();
   SequentialCommandGroup* build_log_test();
+  Command* build_teleop();
 }

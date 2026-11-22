@@ -26,18 +26,19 @@ void Controller::init() {
 }
 
 void Controller::setPWM(float duty) {
-  static const uint8_t HIGH_V = !inverted ? HIGH : LOW;
-  static const uint8_t LOW_V = !inverted ? LOW : HIGH;
+  if (inverted) {
+    duty = duty * -1;
+  }
 
-  digitalWrite(dir_fwd_pin, duty > 0 ? HIGH_V : LOW_V);
-  digitalWrite(dir_bwd_pin, duty < 0 ? HIGH_V : LOW_V);
+  digitalWrite(dir_fwd_pin, duty > 0 ? HIGH : LOW);
+  digitalWrite(dir_bwd_pin, duty < 0 ? HIGH : LOW);
 
-  float mag = abs(duty);
-  ledcWrite(speed_pin, mag * MotorConstants::MAX_PWM);
+  float mag = abs(constrain(duty, -1, 1));
+  ledcWrite(speed_channel, mag * MotorConstants::MAX_PWM);
 }
 
 void Controller::cancel() {
-  ledcWrite(speed_pin, 0);
+  ledcWrite(speed_channel, 0);
   digitalWrite(dir_fwd_pin, LOW);
   digitalWrite(dir_bwd_pin, LOW);
 }

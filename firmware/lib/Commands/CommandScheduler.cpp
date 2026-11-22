@@ -126,6 +126,24 @@ void CommandScheduler::unschedule(Command* command)
   this->useable = was_useable;
 }
 
+void CommandScheduler::unschedule_all() {
+  const bool was_useable = this->useable;
+  const bool was_clearing = this->clearing;
+  this->useable = false;
+  this->clearing = true;
+
+  for (size_t i = 0; i < CommandConstants::SCHEDULE_CAPACITY; i++) {
+    Command* cmd = this->buffer[i];
+    if (!cmd) continue;
+    this->buffer[i] = nullptr;
+    cleanup_command(cmd, true);
+    if (!cmd->scheduled) cmd->scheduler = nullptr;
+  }
+
+  this->clearing = was_clearing;
+  this->useable = was_useable;
+}
+
 void CommandScheduler::loop()
 {
   if (!this->useable)

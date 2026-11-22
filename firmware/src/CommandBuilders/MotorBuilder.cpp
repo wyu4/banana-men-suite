@@ -2,29 +2,84 @@
 #include "Sensor.h"
 #include "Constants.h"
 #include "Logger.h"
+#include "Motor.h"
 
 using namespace Sensor;
 using namespace Constants;
 
-static Sensor::QuadratureEncoder left_encoder(PinConstants::Motor::ENCODER_LEFT_A, PinConstants::Motor::ENCODER_LEFT_B);
+static Sensor::QuadratureEncoder left_encoder(
+  PinConstants::Motor::ENCODER_LEFT_A,
+  PinConstants::Motor::ENCODER_LEFT_B,
+  MotorConstants::LEFT_INVERTED
+);
 
-static Command* periodic_cmd = new Command("Encoder/periodicCmd", []() {
-  left_encoder.init();
-  }, []() {
+static Sensor::QuadratureEncoder right_encoder(
+  PinConstants::Motor::ENCODER_RIGHT_A,
+  PinConstants::Motor::ENCODER_RIGHT_B,
+  MotorConstants::RIGHT_INVERTED
+);
+
+static Motor::Controller left_controller(
+  PinConstants::Motor::MOTOR_LEFT_SPEED,
+  PinConstants::Motor::MOTOR_LEFT_DIR_FWD,
+  PinConstants::Motor::MOTOR_LEFT_DIR_BWD,
+  MotorConstants::LEFT_INVERTED
+);
+
+static Motor::Controller right_controller(
+  PinConstants::Motor::MOTOR_RIGHT_SPEED,
+  PinConstants::Motor::MOTOR_RIGHT_DIR_FWD,
+  PinConstants::Motor::MOTOR_RIGHT_DIR_BWD,
+  MotorConstants::RIGHT_INVERTED
+);
+
+static Command* periodic_cmd = new Command("Motor_Encoder/periodicCmd",
+  []() {
+    left_encoder.init();
+    right_encoder.init();
+    left_controller.init();
+    right_controller.init();
+  },
+  []() {
     left_encoder.update();
-    }, []() {return false;}, NULL);
+    right_encoder.update();
+  },
+  []() {return false;},
+  NULL);
 
-  static SequentialCommandGroup* log_test_cmd = new SequentialCommandGroup("Encoder/logTestCmd", {
-      new InstantCommand([]() {
-        Logger.printf("Left Degrees: [%.2f]\n", left_encoder.read_deg());
-      }),
-      new WaitCommand(100)
-    }, true);
+static SequentialCommandGroup* log_test_cmd = new SequentialCommandGroup(
+  "Motor_Encoder/logTestCmd",
+  {
+    new InstantCommand(
+      []() {
+      Logger.printf("Left Degrees: [%.2f]\n", left_encoder.read_deg());
+    }),
+    new WaitCommand(100)
+  }, true);
 
-  Command* MotorBuilder::build_periodic() {
-    return periodic_cmd;
-  }
+static Command* teleop_cmd = new Command("Motor_Encoder/Teleop",
+  NULL,
+  []() {
+    int8_t x = RobotPhase::get_robot_x();
+    int8_t y = RobotPhase::get_robot_y();
 
-  SequentialCommandGroup* MotorBuilder::build_log_test() {
-    return log_test_cmd;
-  }
+    left_controller.setPWM((x + y) * MotorConstants::MOTOR_SPEED);
+    right_controller.setPWM((y - x) * MotorConstants::MOTOR_SPEED);
+  },
+  []() {return false;},
+  [](bool _) {
+    left_controller.cancel();
+    right_controller.cancel();
+  });
+
+Command* MotorBuilder::build_periodic() {
+  return periodic_cmd;
+}
+
+SequentialCommandGroup* MotorBuilder::build_log_test() {
+  return log_test_cmd;
+}
+
+Command* MotorBuilder::build_teleop() {
+  return teleop_cmd;
+}

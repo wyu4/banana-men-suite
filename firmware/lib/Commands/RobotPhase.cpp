@@ -1,4 +1,5 @@
 #include "Commands.h"
+#include <Arduino.h>
 #include "Logger.h"
 #include <atomic>
 
@@ -8,6 +9,8 @@ using namespace Commands;
 
 static std::atomic<Phase> current_phase{ Phase::IDLE };
 static std::atomic<bool> current_enabled{ false };
+static std::atomic<int8_t> x_state{ 0 };
+static std::atomic<int8_t> y_state{ 0 };
 
 const char* phase_to_string(Phase c) {
   switch (c) {
@@ -34,4 +37,17 @@ void RobotPhase::set_robot_phase(Phase new_phase) {
 void RobotPhase::set_robot_enabled(bool new_enabled) {
   // Logger.printf("Enabled set to [%u]\n", new_enabled ? 1 : 0);
   current_enabled = new_enabled;
+}
+
+int8_t RobotPhase::get_robot_x() {
+  return constrain(x_state.load(), -1, 1);
+}
+
+int8_t RobotPhase::get_robot_y() {
+  return constrain(y_state.load(), -1, 1);
+}
+
+void RobotPhase::set_robot_xy(int8_t x, int8_t y) {
+  x_state = x;
+  y_state = y;
 }

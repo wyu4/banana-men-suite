@@ -76,6 +76,8 @@ namespace Constants
 
   namespace MotorConstants
   {
+    constexpr uint32_t LEFT_INVERTED = false;
+    constexpr uint32_t RIGHT_INVERTED = true;
     constexpr uint32_t FREQUENCY_HZ = 5000; // Hz
     constexpr uint8_t RESOLUTION_BITS = 8; // Bits
     const int MAX_PWM = powf(2, RESOLUTION_BITS) - 1;
@@ -83,6 +85,7 @@ namespace Constants
     constexpr double MOTOR_REDUCTION = 1.0 / 30.0; // How much output rotation per motor rotation
     constexpr uint16_t PULSES_PER_ROT = 11;
     constexpr uint16_t COUNTS_PER_ROT = PULSES_PER_ROT * 4;
+    constexpr float MOTOR_SPEED = 0.25;
   };
 
   namespace NetworkConstants
