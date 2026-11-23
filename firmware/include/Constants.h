@@ -86,6 +86,7 @@ namespace Constants
     constexpr double MOTOR_REDUCTION = 1.0 / 30.0; // How much output rotation per motor rotation
     constexpr uint16_t PULSES_PER_ROT = 11;
     constexpr uint16_t COUNTS_PER_ROT = PULSES_PER_ROT * 4;
+    constexpr float MIN_MOTOR_DUTY_CYCLE_MAG = 0.3;
     constexpr float MOTOR_SPEED = 0.5;
     constexpr unsigned long VELOCITY_WINDOW_MS = 20;
   };
@@ -136,7 +137,7 @@ namespace Constants
     // Image constexprants
     constexpr pixformat_t FORMAT = PIXFORMAT_JPEG;
     constexpr framesize_t FRAME_SIZE = FRAMESIZE_QVGA;
-    constexpr int OUTPUT_QUALITY = 10; // 0-63, lower = higher quality
+    constexpr int OUTPUT_QUALITY = 15; // 0-63, lower = higher quality
     constexpr int FRAME_BUFFER_COUNT = 2;
     constexpr camera_fb_location_t FRAME_BUFFER_LOCATION = CAMERA_FB_IN_PSRAM;
     constexpr camera_grab_mode_t GRAB_MODE = CAMERA_GRAB_LATEST;

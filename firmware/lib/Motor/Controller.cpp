@@ -31,6 +31,11 @@ void Controller::setPWM(float duty) {
   if (inverted) {
     duty = duty * -1;
   }
+  int sign = (duty > 0) - (duty < 0);
+  if (duty != 0) {
+    duty = (sign * MotorConstants::MIN_MOTOR_DUTY_CYCLE_MAG) + (duty * (1 - MotorConstants::MIN_MOTOR_DUTY_CYCLE_MAG));
+  }
+
 
   digitalWrite(dir_fwd_pin, duty > 0 ? HIGH : LOW);
   digitalWrite(dir_bwd_pin, duty < 0 ? HIGH : LOW);

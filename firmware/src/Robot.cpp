@@ -18,7 +18,7 @@ void Robot::setup() {
   // idle_scheduler.schedule(IMUBuilder::build_log_test());
   idle_scheduler.schedule(MotorBuilder::build_periodic());
   // idle_scheduler.schedule(MotorBuilder::build_push_test());
-  // idle_scheduler.schedule(MotorBuilder::build_log_test());
+  idle_scheduler.schedule(MotorBuilder::build_log_test());
 }
 
 void Robot::robot_periodic() {

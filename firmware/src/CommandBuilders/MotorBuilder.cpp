@@ -66,8 +66,8 @@ static Command* teleop_cmd = new Command("Motor_Encoder/Teleop",
 
     // Logger.printf("Received xy[%d][%d]\n", x, y);
 
-    left_controller.setPWM((x + y) * MotorConstants::MOTOR_SPEED);
-    right_controller.setPWM((y - x) * MotorConstants::MOTOR_SPEED);
+    left_controller.setPWM(constrain((x + y), -1, 1) * MotorConstants::MOTOR_SPEED);
+    right_controller.setPWM(constrain((y - x), -1, 1) * MotorConstants::MOTOR_SPEED);
   },
   []() {return false;},
   [](bool _) {
