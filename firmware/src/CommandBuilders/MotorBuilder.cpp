@@ -52,7 +52,7 @@ static SequentialCommandGroup* log_test_cmd = new SequentialCommandGroup(
   {
     new InstantCommand(
       []() {
-      Logger.printf("Left Degrees Per Sec: [%.2f]\n", left_encoder.read_deg_per_sec());
+      Logger.printf("Deg: [%.2f], Deg/Sec: [%.2f]\n", left_encoder.read_deg(), left_encoder.read_deg_per_sec());
     }),
     new WaitCommand(250)
   }, true);

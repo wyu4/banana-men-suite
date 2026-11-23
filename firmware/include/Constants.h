@@ -86,7 +86,7 @@ namespace Constants
     constexpr double MOTOR_REDUCTION = 1.0 / 30.0; // How much output rotation per motor rotation
     constexpr uint16_t PULSES_PER_ROT = 11;
     constexpr uint16_t COUNTS_PER_ROT = PULSES_PER_ROT * 4;
-    constexpr float MOTOR_SPEED = 1;
+    constexpr float MOTOR_SPEED = 0.5;
     constexpr unsigned long VELOCITY_WINDOW_MS = 20;
   };
 

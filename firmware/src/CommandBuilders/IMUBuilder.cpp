@@ -18,7 +18,7 @@ static SequentialCommandGroup* log_test_cmd = new SequentialCommandGroup("IMU/lo
       const auto yaw = IMU::get_yaw();
       Logger.printf("Gyro (yaw): [%.2f]\n", yaw * 180.0 / PI);
     }),
-    new WaitCommand(100)
+    new WaitCommand(250)
   }, true);
 
 SequentialCommandGroup* IMUBuilder::build_periodic() {

@@ -42,7 +42,7 @@ void QuadratureEncoder::update() {
     counts.fetch_add((a == b ? 1 : -1) * inversion_multiplier);
   }
 
-  if (dt >= MotorConstants::VELOCITY_WINDOW_MS * 1000000) {
+  if (dt >= MotorConstants::VELOCITY_WINDOW_MS * 1000) {
     const int32_t current = counts.load();
     counts_per_sec = (float)(current - window_start_counts) * 1000000.0f / ((float)dt);
     window_start_counts = current;
