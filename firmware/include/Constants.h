@@ -173,8 +173,5 @@ namespace Constants
     constexpr float REFERENCE_VOLTAGE = 3;
     constexpr float MAX_VOLTAGE = 12.6;
     constexpr float DIVIDING_FACTOR = 4.2;
-
-    constexpr float ADC_TO_REFERENCE = BatteryConstants::REFERENCE_VOLTAGE / ADC_MAX;
-    constexpr float ADC_TO_BATTERY = ADC_TO_REFERENCE * DIVIDING_FACTOR;
-  };
+  }
 }

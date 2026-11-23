@@ -5,5 +5,5 @@ using namespace Sensor;
 using namespace Constants;
 
 float Battery::read_voltage() {
-  return analogRead(PinConstants::BATTERY_INPUT) * BatteryConstants::ADC_TO_BATTERY;
+  return analogReadMilliVolts(PinConstants::BATTERY_INPUT) / 1000.0f * BatteryConstants::DIVIDING_FACTOR;
 }
