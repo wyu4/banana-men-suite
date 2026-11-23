@@ -87,6 +87,7 @@ namespace Constants
     constexpr uint16_t PULSES_PER_ROT = 11;
     constexpr uint16_t COUNTS_PER_ROT = PULSES_PER_ROT * 4;
     constexpr float MOTOR_SPEED = 1;
+    constexpr unsigned long VELOCITY_WINDOW_MS = 20;
   };
 
   namespace NetworkConstants
