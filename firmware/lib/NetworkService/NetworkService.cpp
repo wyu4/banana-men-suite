@@ -123,7 +123,7 @@ int launch_wifi(void (*on_disconnect)())
 
   WiFi.mode(WIFI_AP);
 
-  WiFi.setSleep(false);
+  WiFi.setSleep(WIFI_PS_NONE);
 
   WiFi.onEvent(
     [](WiFiEvent_t event, WiFiEventInfo_t info)
@@ -165,6 +165,7 @@ int launch_wifi(void (*on_disconnect)())
     return 1;
   }
 
+  esp_wifi_set_ps(WIFI_PS_NONE);
   esp_wifi_set_bandwidth(WIFI_IF_AP, NetworkConstants::BANDWIDTH);
   WiFi.setTxPower(WIFI_POWER_15dBm);
 

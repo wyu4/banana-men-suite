@@ -1,6 +1,6 @@
 #pragma once
 
-namespace FuseService {
+namespace DataService {
   struct IMUState {
     IMUState(float theta, float rate, float bias);
     IMUState();

@@ -23,6 +23,9 @@ namespace Commands
     bool get_robot_enabled();
     void set_robot_phase(Phase new_phase);
     void set_robot_enabled(bool new_enabled);
+    int8_t get_robot_x();
+    int8_t get_robot_y();
+    void set_robot_xy(int8_t x, int8_t y);
   };
 
   struct CommandScheduler;
@@ -131,6 +134,7 @@ namespace Commands
     static CommandScheduler* get_default();
     void schedule(Command* command);
     void unschedule(Command* command);
+    void unschedule_all();
     void activate();
     void deactivate();
     void loop();

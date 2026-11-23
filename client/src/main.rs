@@ -64,6 +64,28 @@ struct Log {
 }
 
 #[derive(Clone, PartialEq, Copy)]
+struct Movement {
+  x: Signal<i8>,
+  y: Signal<i8>,
+}
+
+impl Movement {
+  fn new() -> Self {
+    Self {
+      x: Signal::new(0),
+      y: Signal::new(0),
+    }
+  }
+  fn to_str(self) -> String {
+    String::from(format!("xy;{:?};{:?}", self.x.peek(), self.y.peek()))
+  }
+  fn reset(mut self) -> () {
+    self.x.set(0);
+    self.y.set(0);
+  }
+}
+
+#[derive(Clone, PartialEq, Copy)]
 struct BoardMetadata {
   ip: Signal<String>,
   port: Signal<String>,
@@ -105,6 +127,7 @@ impl BoardMetadata {
 #[derive(Clone, PartialEq, Copy)]
 struct AppContext {
   board_metadata: BoardMetadata,
+  movement_metadata: Movement,
   enabled: Signal<bool>,
   estopped: Signal<bool>,
   phase: Signal<Phase>,
@@ -155,10 +178,14 @@ fn App() -> Element {
   let connection = use_signal(|| ConnectionStatus::Connecting);
   let settings_open = use_signal(|| false);
   let restart_open = use_signal(|| false);
+  let movement_metadata = use_hook(Movement::new);
   let board_metadata = use_hook(BoardMetadata::new);
+
+  let ws = use_board_websocket(board_metadata, connection);
 
   use_context_provider(|| AppContext {
     board_metadata: board_metadata,
+    movement_metadata: movement_metadata,
     enabled: enabled,
     estopped: estopped,
     phase: phase,
@@ -172,6 +199,7 @@ fn App() -> Element {
     while let Some(()) = rx.next().await {
       if enabled() {
         estopped.set(true);
+        movement_metadata.reset();
       }
       if phase() == Phase::Auto {
         phase.set(Phase::Idle);
@@ -179,12 +207,43 @@ fn App() -> Element {
       enabled.set(false);
     }
   });
+
+  // Movement (WASD). Opposite keys on the same axis cancel out.
+  let movement = use_coroutine(move |mut rx: UnboundedReceiver<(Key, bool)>| async move {
+    let Movement { mut x, mut y } = movement_metadata;
+    let (mut w, mut a, mut s, mut d) = (false, false, false, false);
+    while let Some((key, pressed)) = rx.next().await {
+      match key {
+        Key::KeyW => w = pressed,
+        Key::KeyA => a = pressed,
+        Key::KeyS => s = pressed,
+        Key::KeyD => d = pressed,
+        _ => continue,
+      }
+      x.set(d as i8 - a as i8);
+      y.set(w as i8 - s as i8);
+    }
+  });
+
+  // Controls
   use_hook(move || {
-    let sender = e_stop.tx();
+    let estop_tx = e_stop.tx();
+    let move_tx = movement.tx();
     std::thread::spawn(move || {
       let result = listen(move |event: REvent| {
-        if let EventType::KeyPress(Key::Space) = event.event_type {
-          let _ = sender.unbounded_send(());
+        let (key, pressed) = match event.event_type {
+          EventType::KeyPress(k) => (k, true),
+          EventType::KeyRelease(k) => (k, false),
+          _ => return,
+        };
+        match key {
+          Key::Space if pressed => {
+            let _ = estop_tx.unbounded_send(());
+          }
+          Key::KeyW | Key::KeyA | Key::KeyS | Key::KeyD => {
+            let _ = move_tx.unbounded_send((key, pressed));
+          }
+          _ => {}
         }
       });
       if let Err(e) = result {
@@ -197,33 +256,63 @@ fn App() -> Element {
   use_future(move || async move {
     let mut keys = document::eval(
       r#"
+      const MOVE_KEYS = ["KeyW", "KeyA", "KeyS", "KeyD"];
+      const isTyping = (t) =>
+        t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
       window.addEventListener("keydown", (e) => {
-        if (e.code !== "Space" || e.repeat) return;
-        const t = e.target;
-        const typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
-        if (!typing) e.preventDefault();
-        dioxus.send(null);
+        if (e.repeat) return;
+        if (e.code === "Space") {
+          if (!isTyping(e.target)) e.preventDefault();
+          dioxus.send([e.code, true]);
+        } else if (MOVE_KEYS.includes(e.code) && !isTyping(e.target)) {
+          dioxus.send([e.code, true]);
+        }
+      });
+      window.addEventListener("keyup", (e) => {
+        if (MOVE_KEYS.includes(e.code)) dioxus.send([e.code, false]);
+      });
+      window.addEventListener("blur", () => {
+        for (const code of MOVE_KEYS) dioxus.send([code, false]);
       });
       "#,
     );
-    while keys.recv::<()>().await.is_ok() {
-      e_stop.send(());
+    while let Ok((code, pressed)) = keys.recv::<(String, bool)>().await {
+      let key = match code.as_str() {
+        "Space" => {
+          e_stop.send(());
+          continue;
+        }
+        "KeyW" => Key::KeyW,
+        "KeyA" => Key::KeyA,
+        "KeyS" => Key::KeyS,
+        "KeyD" => Key::KeyD,
+        _ => continue,
+      };
+      movement.send((key, pressed));
     }
   });
 
-  let ws = use_board_websocket(board_metadata, connection);
-
   use_resource(move || async move {
     loop {
+      // println!("{:?}", movement_metadata.to_str());
       if connection() != ConnectionStatus::Connected {
+        // sleep(Duration::from_millis(UPDATE_INT_MS)).await;
         break;
       }
 
-      let _ = ws.send(SocketAction::Send("ping".to_string()));
+      // movement_metadata.x.id();
+      // movement_metadata.y.id();
+      let _ = ws.send(SocketAction::Send(movement_metadata.to_str()));
 
       sleep(Duration::from_millis(UPDATE_INT_MS)).await;
     }
   });
+
+  // use_effect(move || {
+  //   (movement_metadata.x)();
+  //   (movement_metadata.y)();
+  //   println!("Movement: {:?}", movement_metadata.to_str());
+  // });
 
   // // Test the voltage animation
   // let t = use_timeout(Duration::from_secs(2), move |_| {

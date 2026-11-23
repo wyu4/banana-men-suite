@@ -4,7 +4,6 @@
 #include "Logger.h"
 
 using namespace Constants;
-using namespace FuseService;
 using Sensor::IMU;
 
 static Adafruit_MPU6050 sensor;
@@ -77,7 +76,7 @@ float IMU::get_yaw() {
   return yaw_rad;
 }
 
-void IMU::fill_state(IMUState* state) {
+void IMU::fill_state(DataService::IMUState* state) {
   state->bias = bias;
   state->rate = yaw_rate_rad_s;
   state->theta = yaw_rad;

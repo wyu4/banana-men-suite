@@ -4,7 +4,7 @@
 #include <Arduino.h>
 #include <atomic>
 #include "AdafruitSensors.h"
-#include "FuseService.h"
+#include "DataService.h"
 
 namespace Sensor
 {
@@ -56,6 +56,6 @@ namespace Sensor
     static sensors_vec_t get_gyro();
     static float get_yaw();
     static float get_temperature_c();
-    static void fill_state(IMUState* state);
+    static void fill_state(DataService::IMUState* state);
   };
 }
