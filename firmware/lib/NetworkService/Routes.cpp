@@ -480,9 +480,18 @@ namespace Handler
 
   static esp_err_t websocket_handler(httpd_req_t* req) {
     if (req->method == HTTP_GET) {
-      SocketHandler::ws_file_desc = httpd_req_to_sockfd(req);
+      int socket_descriptor = httpd_req_to_sockfd(req);
+
+      if (NetworkConstants::STREAM_NAGLE_ALGORITHM_DISABLED)
+      {
+        int no_delay = 1;
+        setsockopt(socket_descriptor, IPPROTO_TCP, TCP_NODELAY, &no_delay, sizeof(no_delay));
+      }
+
+      SocketHandler::ws_file_desc = socket_descriptor;
       Logger.println("New websocket connection opened.");
       SocketHandler::last_ping_recv = 0;
+
       return ESP_OK;
     }
 

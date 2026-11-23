@@ -37,7 +37,7 @@ void Controller::setPWM(float duty) {
 
   float mag = abs(constrain(duty, -1, 1));
   uint32_t output = mag * MotorConstants::MAX_PWM;
-  Logger.printf("Motor on ch[%u] output: %u\n", speed_channel, output);
+  // Logger.printf("Motor on ch[%u] output: %u\n", speed_channel, output);
   ledcWrite(speed_channel, output);
 }
 

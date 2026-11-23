@@ -16,6 +16,7 @@ use tokio::time::timeout;
 use tokio::time::timeout_at;
 use tokio::time::Instant;
 use tokio_tungstenite::connect_async;
+use tokio_tungstenite::connect_async_with_config;
 use tokio_tungstenite::tungstenite::Error;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::MaybeTlsStream;
@@ -25,10 +26,11 @@ use crate::BoardMetadata;
 use crate::ConnectionStatus;
 use crate::Log;
 
-const RECV_TIMEOUT_MS: u64 = 2000;
-const CONNECT_TIMEOUT_MS: u64 = 10000;
+const RECV_TIMEOUT_MS: u64 = 4000;
+const CONNECT_TIMEOUT_MS: u64 = 5000;
 const RETRY_TIMEOUT_MS: u64 = 10000;
 const MAX_LOGS: usize = 300;
+const DISABLE_NAGLE_ALGORITHM: bool = true;
 
 type Socket = WebSocketStream<MaybeTlsStream<TcpStream>>;
 pub enum SocketAction {
@@ -199,7 +201,7 @@ pub fn use_board_websocket_handler() -> Coroutine<SocketAction> {
 async fn attempt_connection(url: &str) -> Option<Socket> {
   match timeout(
     Duration::from_millis(CONNECT_TIMEOUT_MS),
-    connect_async(url),
+    connect_async_with_config(url, None, DISABLE_NAGLE_ALGORITHM),
   )
   .await
   {
