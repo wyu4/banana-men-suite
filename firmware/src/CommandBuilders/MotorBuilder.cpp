@@ -3,6 +3,7 @@
 #include "Constants.h"
 #include "Logger.h"
 #include "Motor.h"
+#include "DataService.h"
 
 using namespace Sensor;
 using namespace Constants;
@@ -33,6 +34,9 @@ static Motor::Controller right_controller(
   MotorConstants::RIGHT_INVERTED
 );
 
+static DataService::VelocityController left_teleop_rate_limiter(MotorConstants::TELEOP_MOTOR_DUTY_CYCLE_ACCEL_S);
+static DataService::VelocityController right_teleop_rate_limiter(MotorConstants::TELEOP_MOTOR_DUTY_CYCLE_ACCEL_S);
+
 static Command* periodic_cmd = new Command("Motor_Encoder/periodicCmd",
   []() {
     left_encoder.init();
@@ -43,6 +47,8 @@ static Command* periodic_cmd = new Command("Motor_Encoder/periodicCmd",
   []() {
     left_encoder.update();
     right_encoder.update();
+    left_teleop_rate_limiter.update();
+    right_teleop_rate_limiter.update();
   },
   []() {return false;},
   NULL);
@@ -52,7 +58,7 @@ static SequentialCommandGroup* log_test_cmd = new SequentialCommandGroup(
   {
     new InstantCommand(
       []() {
-      Logger.printf("Deg: [%.2f], Deg/Sec: [%.2f]\n", left_encoder.read_deg(), left_encoder.read_deg_per_sec());
+      Logger.printf("Deg: [%.2f], Deg/Sec: [%.2f], Duty: [%.4f], DutyGoal: [%.4f]\n", left_encoder.read_deg(), left_encoder.read_deg_per_sec(), left_teleop_rate_limiter.get_position(), left_teleop_rate_limiter.get_goal());
     }),
     new WaitCommand(250)
   }, true);
@@ -66,8 +72,11 @@ static Command* teleop_cmd = new Command("Motor_Encoder/Teleop",
 
     // Logger.printf("Received xy[%d][%d]\n", x, y);
 
-    left_controller.setPWM(constrain((x + y), -1, 1) * MotorConstants::MOTOR_SPEED);
-    right_controller.setPWM(constrain((y - x), -1, 1) * MotorConstants::MOTOR_SPEED);
+    left_teleop_rate_limiter.set_goal(constrain((x + y), -1, 1) * MotorConstants::TELEOP_MOTOR_DUTY_CYCLE_MULTIPLIER);
+    right_teleop_rate_limiter.set_goal(constrain((y - x), -1, 1) * MotorConstants::TELEOP_MOTOR_DUTY_CYCLE_MULTIPLIER);
+
+    left_controller.setPWM(left_teleop_rate_limiter.get_position());
+    right_controller.setPWM(right_teleop_rate_limiter.get_position());
   },
   []() {return false;},
   [](bool _) {

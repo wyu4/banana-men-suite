@@ -78,18 +78,28 @@ namespace Constants
   namespace MotorConstants
   {
     constexpr uint32_t LEFT_INVERTED = false;
-    constexpr uint32_t RIGHT_INVERTED = true;
+    constexpr uint32_t RIGHT_INVERTED = false;
     constexpr uint32_t FREQUENCY_HZ = 1000; // Hz
     constexpr uint8_t RESOLUTION_BITS = 8; // Bits
     const int MAX_PWM = powf(2, RESOLUTION_BITS) - 1;
+    constexpr float MIN_MOTOR_DUTY_CYCLE_MAG = 0.3;
+    constexpr float TELEOP_MOTOR_DUTY_CYCLE_MULTIPLIER = 0.75;
+    constexpr double TELEOP_MOTOR_DUTY_CYCLE_ACCEL_S = 2;
 
     constexpr double MOTOR_REDUCTION = 1.0 / 30.0; // How much output rotation per motor rotation
     constexpr uint16_t PULSES_PER_ROT = 11;
     constexpr uint16_t COUNTS_PER_ROT = PULSES_PER_ROT * 4;
-    constexpr float MIN_MOTOR_DUTY_CYCLE_MAG = 0.3;
-    constexpr float MOTOR_SPEED = 0.5;
     constexpr unsigned long VELOCITY_WINDOW_MS = 20;
   };
+
+  namespace ChassisConstants
+  {
+    constexpr float TRACK_WIDTH_MM = 197.20;
+    constexpr float SPROCKET_PITCH_MM = 12.43018;
+    constexpr int SPROCKET_COUNT_MM = 12;
+    constexpr float DIST_PER_SPROCKET_REV_MM = SPROCKET_COUNT_MM * SPROCKET_PITCH_MM;
+    constexpr float DIST_PER_SPROCKET_REV_CM = DIST_PER_SPROCKET_REV_MM / 10.0f;
+  }
 
   namespace NetworkConstants
   {
