@@ -28,7 +28,7 @@ use crate::Log;
 
 const RECV_TIMEOUT_MS: u64 = 4000;
 const CONNECT_TIMEOUT_MS: u64 = 5000;
-const RETRY_TIMEOUT_MS: u64 = 10000;
+const RETRY_TIMEOUT_MS: u64 = 2000;
 const MAX_LOGS: usize = 300;
 const DISABLE_NAGLE_ALGORITHM: bool = true;
 
