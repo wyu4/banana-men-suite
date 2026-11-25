@@ -82,8 +82,8 @@ namespace Constants
     constexpr uint32_t FREQUENCY_HZ = 1000; // Hz
     constexpr uint8_t RESOLUTION_BITS = 8; // Bits
     const int MAX_PWM = powf(2, RESOLUTION_BITS) - 1;
-    constexpr float MIN_MOTOR_DUTY_CYCLE_MAG = 0.3;
-    constexpr float TELEOP_MOTOR_DUTY_CYCLE_MULTIPLIER = 0.75;
+    constexpr float MIN_MOTOR_DUTY_CYCLE_MAG = 0.25;
+    constexpr float TELEOP_MOTOR_DUTY_CYCLE_MULTIPLIER = 1;
     constexpr double TELEOP_MOTOR_DUTY_CYCLE_ACCEL_S = 2;
 
     constexpr double MOTOR_REDUCTION = 1.0 / 30.0; // How much output rotation per motor rotation

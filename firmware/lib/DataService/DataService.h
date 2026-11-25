@@ -1,21 +1,26 @@
 #pragma once
 
 namespace DataService {
-  struct IMUState {
-    IMUState(float theta, float rate, float bias);
-    IMUState();
-    float theta;
-    float rate;
-    float bias;
-  };
 
   struct PIDController {
-    PIDController(float p, float i, float d);
+    PIDController(double p, double i, double d, double error_sum_limit);
+    PIDController(double p, double i, double d);
+    void set_setpoint(double s);
+    void update(double p);
+    double get_feedback();
 
   private:
-    float p = 0;
-    float i = 0;
-    float d = 0;
+    double position = 0;
+    double setpoint = 0;
+    double tolerance = 0;
+    double error_sum_limit = 0;
+    double error_sum = 0;
+    double last_position = 0;
+    double feedback = 0;
+    double p = 0;
+    double i = 0;
+    double d = 0;
+    unsigned long last_update_micros = 0;
   };
 
   struct VelocityController {
