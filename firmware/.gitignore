@@ -5,4 +5,5 @@
 .vscode/ipch
 include/Credentials.h
 include/BuildMetadata.h
+include/Frontend.h
 .venv

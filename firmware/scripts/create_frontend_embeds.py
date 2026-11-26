@@ -6,6 +6,8 @@ from shutil import which
 import subprocess
 import gzip
 
+LOAD_ENABLED: bool = False
+
 # Get environment paths
 Import("env")
 include_dir = os.path.join(env.subst("$PROJECT_DIR"), "include")
@@ -79,6 +81,11 @@ def write_default():
 
 def main():
   print("\n=====================")
+  
+  if not LOAD_ENABLED:
+    print("Loading frontend files was disabled.")
+    write_default()
+    return
 
   print("Verifying npm...")
   if not which("npm"):
