@@ -82,6 +82,8 @@ static Command* teleop_cmd = new Command("Motor_Encoder/Teleop",
   [](bool _) {
     left_controller.cancel();
     right_controller.cancel();
+    left_teleop_rate_limiter.reset();
+    right_teleop_rate_limiter.reset();
   });
 
 static Command* pushbutton_test = new Command("Motor_Encoder/PushButtonTest",

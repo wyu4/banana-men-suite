@@ -13,6 +13,12 @@ double VelocityController::get_goal() {
   return goal;
 }
 
+void VelocityController::reset() {
+  goal = 0;
+  position = 0;
+}
+
+
 void VelocityController::update() {
   const unsigned long now = micros();
   const double dt_s = (now - last_micros) * 0.000001;

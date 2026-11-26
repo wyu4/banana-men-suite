@@ -61,6 +61,7 @@ namespace DataService {
     VelocityController(double unit_per_s);
     void update();
     void set_goal(double goal);
+    void reset();
     double get_position();
     double get_goal();
 
