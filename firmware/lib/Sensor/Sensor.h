@@ -31,14 +31,21 @@ namespace Sensor
     double read_rotations();
     double read_deg();
     double read_rad();
+    double read_rotations_per_sec();
+    double read_deg_per_sec();
+    double read_rad_per_sec();
 
   private:
     const uint8_t ch_a;
     const uint8_t ch_b;
     const int8_t inversion_multiplier;
     std::atomic<int32_t> counts{ 0 };
+    std::atomic<float> counts_per_sec{ 0 };
     bool last_a = false;
     bool last_b = false;
+    unsigned long last_micros = 0;
+    int32_t window_start_counts = 0;
+
   };
 
   struct Battery

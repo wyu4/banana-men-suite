@@ -27,9 +27,13 @@ void Controller::init() {
   pinMode(dir_bwd_pin, OUTPUT);
 }
 
-void Controller::setPWM(float duty) {
+void Controller::setPWM(float duty, bool interpolate_duty) {
   if (inverted) {
     duty = duty * -1;
+  }
+  int sign = (duty > 0) - (duty < 0);
+  if (duty != 0 && interpolate_duty) {
+    duty = (sign * MotorConstants::MIN_MOTOR_DUTY_CYCLE_MAG) + (duty * (1 - MotorConstants::MIN_MOTOR_DUTY_CYCLE_MAG));
   }
 
   digitalWrite(dir_fwd_pin, duty > 0 ? HIGH : LOW);
@@ -40,6 +44,8 @@ void Controller::setPWM(float duty) {
   // Logger.printf("Motor on ch[%u] output: %u\n", speed_channel, output);
   ledcWrite(speed_channel, output);
 }
+
+void Controller::setPWM(float duty) { setPWM(duty, true); };
 
 void Controller::cancel() {
   ledcWrite(speed_channel, 0);

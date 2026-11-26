@@ -78,20 +78,31 @@ namespace Constants
   namespace MotorConstants
   {
     constexpr uint32_t LEFT_INVERTED = false;
-    constexpr uint32_t RIGHT_INVERTED = true;
+    constexpr uint32_t RIGHT_INVERTED = false;
     constexpr uint32_t FREQUENCY_HZ = 1000; // Hz
     constexpr uint8_t RESOLUTION_BITS = 8; // Bits
     const int MAX_PWM = powf(2, RESOLUTION_BITS) - 1;
+    constexpr float MIN_MOTOR_DUTY_CYCLE_MAG = 0.25;
+    constexpr float TELEOP_MOTOR_DUTY_CYCLE_MULTIPLIER = 1;
+    constexpr double TELEOP_MOTOR_DUTY_CYCLE_ACCEL_S = 2;
 
     constexpr double MOTOR_REDUCTION = 1.0 / 30.0; // How much output rotation per motor rotation
     constexpr uint16_t PULSES_PER_ROT = 11;
     constexpr uint16_t COUNTS_PER_ROT = PULSES_PER_ROT * 4;
-    constexpr float MOTOR_SPEED = 1;
+    constexpr unsigned long VELOCITY_WINDOW_MS = 20;
   };
+
+  namespace ChassisConstants
+  {
+    constexpr float TRACK_WIDTH_MM = 197.20;
+    constexpr float SPROCKET_PITCH_MM = 12.43018;
+    constexpr int SPROCKET_COUNT_MM = 12;
+    constexpr float DIST_PER_SPROCKET_REV_MM = SPROCKET_COUNT_MM * SPROCKET_PITCH_MM;
+    // constexpr float DIST_PER_SPROCKET_REV_CM = DIST_PER_SPROCKET_REV_MM / 10.0f;
+  }
 
   namespace NetworkConstants
   {
-    constexpr bool FRONTEND_PANEL_ENABLED = false;
     constexpr wifi_bandwidth_t BANDWIDTH = WIFI_BW_HT20;
     constexpr size_t STACK_SIZE = 4096 * 3;
     // constexpr int WIFI_CHANNEL_WHITELIST[] = { 1, 6, 11 };
@@ -135,7 +146,7 @@ namespace Constants
     // Image constexprants
     constexpr pixformat_t FORMAT = PIXFORMAT_JPEG;
     constexpr framesize_t FRAME_SIZE = FRAMESIZE_QVGA;
-    constexpr int OUTPUT_QUALITY = 10; // 0-63, lower = higher quality
+    constexpr int OUTPUT_QUALITY = 15; // 0-63, lower = higher quality
     constexpr int FRAME_BUFFER_COUNT = 2;
     constexpr camera_fb_location_t FRAME_BUFFER_LOCATION = CAMERA_FB_IN_PSRAM;
     constexpr camera_grab_mode_t GRAB_MODE = CAMERA_GRAB_LATEST;
@@ -173,8 +184,5 @@ namespace Constants
     constexpr float REFERENCE_VOLTAGE = 3;
     constexpr float MAX_VOLTAGE = 12.6;
     constexpr float DIVIDING_FACTOR = 4.2;
-
-    constexpr float ADC_TO_REFERENCE = BatteryConstants::REFERENCE_VOLTAGE / ADC_MAX;
-    constexpr float ADC_TO_BATTERY = ADC_TO_REFERENCE * DIVIDING_FACTOR;
-  };
+  }
 }

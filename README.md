@@ -1,5 +1,7 @@
 # Banana Bot
 
+![Tank Render](/TANK_RENDER.png)
+
 This is team Banana Men's code repository for the _PEO Ottawa Chapters Robotics Competition_. It includes two parts:
 
 - **[Banana Bot](#banana-bot):** The core firmware

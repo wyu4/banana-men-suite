@@ -2,7 +2,6 @@
 #include <Arduino.h>
 #include "Sensor.h"
 #include "Constants.h"
-#include "Frontend.h"
 #include "BuildMetadata.h"
 #include <lwip/sockets.h>
 #include <esp_ota_ops.h>
@@ -350,36 +349,6 @@ namespace Handler
     return ESP_OK;
   }
 
-  static esp_err_t frontend_file_handler(httpd_req_t* req)
-  {
-    if (!handle_cors(req))
-      return ESP_OK;
-
-    const Frontend::SourceFile* file = static_cast<const Frontend::SourceFile*>(req->user_ctx);
-
-    Logger.printf("(File [%s] requested.)\n", file->path);
-    httpd_resp_set_type(req, file->content_type);
-    httpd_resp_set_hdr(req, "Content-Encoding", Frontend::ENCODING);
-
-    const unsigned long send_start = millis();
-    const esp_err_t res = httpd_resp_send(req, reinterpret_cast<const char*>(file->source), file->length);
-    const unsigned long send_duration = millis() - send_start;
-    if (res != ESP_OK)
-    {
-      Logger.printf("Could not send file [%s] (%d dBm): %s\n", file->path, get_signal_strength(), esp_err_to_name(res));
-    }
-    else if (send_duration >= NetworkConstants::SLOW_SEND_THRESHOLD_MS)
-    {
-      Logger.printf("File [%s] took longer than expected to send: %u ms at %d dBm\n", file->path, send_duration, get_signal_strength());
-    }
-    // else
-    // {
-    //   Logger.printf("(File [%s] took %u ms to send at %d dBm.)\n", file->path, send_duration, get_signal_strength());
-    // }
-
-    return res;
-  }
-
   static esp_err_t camera_handler(httpd_req_t* req)
   {
     if (!handle_cors(req))
@@ -532,7 +501,7 @@ namespace Handler
 //     .user_ctx  = NULL               // Additional user data for context
 // };
 
-static httpd_uri_t uris[Frontend::COUNT + 1];
+static httpd_uri_t uris[1];
 
 static const httpd_uri_t camera_stream_uri = { .uri = "/",
                                               .method = HTTP_GET,
@@ -556,28 +525,6 @@ static size_t build_server_uris()
       .method = HTTP_GET,
       .handler = Handler::root_metadata_handler,
       .user_ctx = NULL };
-
-  if (NetworkConstants::FRONTEND_PANEL_ENABLED) {
-    if (Frontend::COUNT <= 0)
-    {
-      Logger.println("WARNING - There are no frontend files to serve. This is usually because \"npm\" wasn't registered when building ./frontend/**.");
-    }
-    for (size_t i = 0; i < Frontend::COUNT; i++)
-    {
-      const Frontend::SourceFile& file = Frontend::FILES[i];
-
-      uris[count++] = {
-          .uri = file.path,
-          .method = HTTP_GET,
-          .handler = Handler::frontend_file_handler,
-          .user_ctx = const_cast<Frontend::SourceFile*>(&file) };
-
-      Logger.printf("Created URI for [%s] (%s)\n", file.path, file.content_type);
-    }
-  }
-  else {
-    Logger.println("Frontend hosting was disabled in constants. No frontend URIs are created.");
-  }
 
   return count;
 }
