@@ -98,7 +98,7 @@ namespace Constants
     constexpr float SPROCKET_PITCH_MM = 12.43018;
     constexpr int SPROCKET_COUNT_MM = 12;
     constexpr float DIST_PER_SPROCKET_REV_MM = SPROCKET_COUNT_MM * SPROCKET_PITCH_MM;
-    constexpr float DIST_PER_SPROCKET_REV_CM = DIST_PER_SPROCKET_REV_MM / 10.0f;
+    // constexpr float DIST_PER_SPROCKET_REV_CM = DIST_PER_SPROCKET_REV_MM / 10.0f;
   }
 
   namespace NetworkConstants
