@@ -67,8 +67,8 @@ static Command* teleop_cmd = new Command("Motor_Encoder/Teleop",
   NULL,
   []() {
 
-    int8_t x = RobotPhase::get_robot_x();
-    int8_t y = RobotPhase::get_robot_y();
+    int8_t x = RobotState::get_robot_x();
+    int8_t y = RobotState::get_robot_y();
 
     // Logger.printf("Received xy[%d][%d]\n", x, y);
 

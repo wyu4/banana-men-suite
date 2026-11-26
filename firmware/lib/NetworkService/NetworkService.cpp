@@ -10,7 +10,7 @@
 
 using namespace Constants;
 using namespace Commands;
-#define Phase RobotPhase::Phase;
+#define Phase RobotState::Phase;
 #define CHANNEL_WHITELIST NetworkConstants::WIFI_CHANNEL_WHITELIST
 
 // wifi_country_t country_config = {
@@ -128,7 +128,7 @@ int launch_wifi(void (*on_disconnect)())
   WiFi.onEvent(
     [](WiFiEvent_t event, WiFiEventInfo_t info)
     {
-      RobotPhase::set_robot_enabled(false);
+      RobotState::set_robot_enabled(false);
       char stringified[18];
       stringify_mac(stringified, info.wifi_ap_stadisconnected.mac);
       Logger.printf("Client connected (MAC: %s)\n", stringified);
@@ -138,7 +138,7 @@ int launch_wifi(void (*on_disconnect)())
   WiFi.onEvent(
     [on_disconnect](WiFiEvent_t event, WiFiEventInfo_t info)
     {
-      RobotPhase::set_robot_enabled(false);
+      RobotState::set_robot_enabled(false);
       char stringified[18];
       stringify_mac(stringified, info.wifi_ap_stadisconnected.mac);
       Logger.printf("Client disconnected (MAC: %s)\n", stringified);

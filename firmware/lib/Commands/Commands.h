@@ -12,7 +12,7 @@ namespace Commands
   using cmd_is_fini_t = std::function<bool()>;
   using cmd_clean_t = std::function<void(bool)>;
 
-  namespace RobotPhase {
+  namespace RobotState {
     using cmd_init_t = std::function<void()>;
 
     enum class Phase {

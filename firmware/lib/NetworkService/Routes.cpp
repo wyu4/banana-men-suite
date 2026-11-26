@@ -12,7 +12,7 @@
 #define JPEG_PART_BOUNDARY "123456789000000000000987654321"
 
 using namespace Constants;
-using namespace Commands::RobotPhase;
+using namespace Commands::RobotState;
 
 int get_signal_strength()
 {

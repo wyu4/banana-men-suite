@@ -7,7 +7,7 @@
 #include "Robot.h"
 
 using namespace Commands;
-#define Phase RobotPhase::Phase
+#define Phase RobotState::Phase
 
 void setup()
 {
@@ -30,8 +30,8 @@ void periodic()
   static bool previous_enabled = false;
   static Phase previous_phase = Phase::NONE;
 
-  const bool enabled = RobotPhase::get_robot_enabled();
-  const Phase phase = RobotPhase::get_robot_phase();
+  const bool enabled = RobotState::get_robot_enabled();
+  const Phase phase = RobotState::get_robot_phase();
 
   if (enabled != previous_enabled) {
     previous_enabled = enabled;

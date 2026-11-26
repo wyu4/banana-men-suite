@@ -5,7 +5,7 @@
 
 using namespace Commands;
 
-#define Phase RobotPhase::Phase
+#define Phase RobotState::Phase
 
 static std::atomic<Phase> current_phase{ Phase::IDLE };
 static std::atomic<bool> current_enabled{ false };
@@ -21,33 +21,33 @@ const char* phase_to_string(Phase c) {
   }
 }
 
-Phase RobotPhase::get_robot_phase() {
+Phase RobotState::get_robot_phase() {
   return current_phase.load();
 }
 
-bool RobotPhase::get_robot_enabled() {
+bool RobotState::get_robot_enabled() {
   return current_enabled.load();
 }
 
-void RobotPhase::set_robot_phase(Phase new_phase) {
+void RobotState::set_robot_phase(Phase new_phase) {
   // Logger.printf("Phase set to [%s]\n", phase_to_string(new_phase));
   current_phase = new_phase;
 }
 
-void RobotPhase::set_robot_enabled(bool new_enabled) {
+void RobotState::set_robot_enabled(bool new_enabled) {
   // Logger.printf("Enabled set to [%u]\n", new_enabled ? 1 : 0);
   current_enabled = new_enabled;
 }
 
-int8_t RobotPhase::get_robot_x() {
+int8_t RobotState::get_robot_x() {
   return constrain(x_state.load(), -1, 1);
 }
 
-int8_t RobotPhase::get_robot_y() {
+int8_t RobotState::get_robot_y() {
   return constrain(y_state.load(), -1, 1);
 }
 
-void RobotPhase::set_robot_xy(int8_t x, int8_t y) {
+void RobotState::set_robot_xy(int8_t x, int8_t y) {
   x_state = x;
   y_state = y;
 }
