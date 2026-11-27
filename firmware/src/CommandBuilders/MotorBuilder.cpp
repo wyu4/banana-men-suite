@@ -58,7 +58,7 @@ static SequentialCommandGroup* log_test_cmd = new SequentialCommandGroup(
   {
     new InstantCommand(
       []() {
-      Logger.printf("Deg: [%.2f], Deg/Sec: [%.2f], Duty: [%.4f], DutyGoal: [%.4f]\n", left_encoder.read_deg(), left_encoder.read_deg_per_sec(), left_teleop_rate_limiter.get_position(), left_teleop_rate_limiter.get_goal());
+      Logger.printf("Deg: [%.2f/%0.2f], Deg/Sec: [%.2f/%0.2f]\n", left_encoder.read_deg(), right_encoder.read_deg(), left_encoder.read_deg_per_sec(), right_encoder.read_deg_per_sec());
     }),
     new WaitCommand(250)
   }, true);
@@ -67,8 +67,8 @@ static Command* teleop_cmd = new Command("Motor_Encoder/Teleop",
   NULL,
   []() {
 
-    int8_t x = RobotState::get_robot_x();
-    int8_t y = RobotState::get_robot_y();
+    float x = RobotState::get_robot_x() * MotorConstants::TELEOP_MOTOR_TURN_MULTIPLIER;
+    float y = RobotState::get_robot_y();
 
     // Logger.printf("Received xy[%d][%d]\n", x, y);
 

@@ -58,8 +58,8 @@ int Camera::init()
 
   sensor->set_exposure_ctrl(sensor, 0);
   sensor->set_gain_ctrl(sensor, 0);
-  sensor->set_aec_value(sensor, 1100);
-  sensor->set_agc_gain(sensor, 5);
+  sensor->set_aec_value(sensor, 1200);
+  sensor->set_agc_gain(sensor, 10);
   sensor->set_vflip(sensor, CameraConstants::FLIPPED ? 1 : 0);
   sensor->set_brightness(sensor, CameraConstants::BRIGHTNESS);
   sensor->set_saturation(sensor, CameraConstants::SATURATION);

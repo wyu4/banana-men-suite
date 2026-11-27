@@ -71,5 +71,5 @@ double QuadratureEncoder::read_deg_per_sec() {
 }
 
 double QuadratureEncoder::read_rad_per_sec() {
-  return read_rotations_per_sec() * DEG_TO_RAD;
+  return read_deg_per_sec() * DEG_TO_RAD;
 }
