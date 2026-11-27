@@ -11,13 +11,13 @@ using namespace Constants;
 static Sensor::QuadratureEncoder left_encoder(
   PinConstants::Motor::ENCODER_LEFT_A,
   PinConstants::Motor::ENCODER_LEFT_B,
-  MotorConstants::LEFT_INVERTED
+  MotorConstants::LEFT_ENCODER_INVERTED
 );
 
 static Sensor::QuadratureEncoder right_encoder(
   PinConstants::Motor::ENCODER_RIGHT_A,
   PinConstants::Motor::ENCODER_RIGHT_B,
-  MotorConstants::RIGHT_INVERTED
+  MotorConstants::RIGHT_ENCODER_INVERTED
 );
 
 static Motor::Controller left_controller(
@@ -58,9 +58,14 @@ static SequentialCommandGroup* log_test_cmd = new SequentialCommandGroup(
   {
     new InstantCommand(
       []() {
-      Logger.printf("Deg: [%.2f/%0.2f], Deg/Sec: [%.2f/%0.2f]\n", left_encoder.read_deg(), right_encoder.read_deg(), left_encoder.read_deg_per_sec(), right_encoder.read_deg_per_sec());
+      Logger.printf("Meters: [%.2f/%0.2f], Meters/Sec: [%.2f/%0.2f]\n",
+        left_encoder.read_rotations() * ChassisConstants::DIST_PER_SPROCKET_REV_MM / 1000.0f,
+        right_encoder.read_rotations() * ChassisConstants::DIST_PER_SPROCKET_REV_MM / 1000.0f,
+        (left_encoder.read_deg_per_sec() / 360.0) * ChassisConstants::DIST_PER_SPROCKET_REV_MM / 1000.0f,
+        (right_encoder.read_deg_per_sec() / 360.0) * ChassisConstants::DIST_PER_SPROCKET_REV_MM / 1000.0f
+      );
     }),
-    new WaitCommand(250)
+    new WaitCommand(100)
   }, true);
 
 static Command* teleop_cmd = new Command("Motor_Encoder/Teleop",

@@ -77,8 +77,10 @@ namespace Constants
 
   namespace MotorConstants
   {
-    constexpr uint32_t LEFT_INVERTED = false;
+    constexpr uint32_t LEFT_INVERTED = true;
     constexpr uint32_t RIGHT_INVERTED = true;
+    constexpr uint32_t LEFT_ENCODER_INVERTED = false;
+    constexpr uint32_t RIGHT_ENCODER_INVERTED = true;
     constexpr uint32_t FREQUENCY_HZ = 1000; // Hz
     constexpr uint8_t RESOLUTION_BITS = 8; // Bits
     const int MAX_PWM = powf(2, RESOLUTION_BITS) - 1;
