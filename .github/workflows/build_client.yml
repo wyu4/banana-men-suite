@@ -1,0 +1,136 @@
+name: Build Client
+on:
+  push:
+    branches: [main]
+    paths:
+      - "client/**"
+      - ".github/workflows/build_client.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "client/**"
+      - ".github/workflows/build_client.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macos
+            os: macos-latest
+            package-types: dmg
+          - name: linux
+            os: ubuntu-latest
+            package-types: deb
+          - name: windows
+            os: windows-latest
+            package-types: nsis
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: client
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
+            libxdo-dev libssl-dev libx11-dev libxtst-dev libxi-dev \
+            libv4l-dev libclang-dev pkg-config
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: client
+          key: ${{ matrix.name }}
+
+      - uses: cargo-bins/cargo-binstall@main
+
+      - name: Install Dioxus CLI
+        run: cargo binstall dioxus-cli@^0.7 --no-confirm --force
+
+      - name: Bundle client
+        run: dx bundle --desktop --release --package-types ${{ matrix.package-types }} --out-dir dist
+
+      - name: Collect bundle
+        id: collect
+        run: |
+          mkdir -p upload
+          find dist -maxdepth 2 -type f \( -name '*.dmg' -o -name '*.deb' -o -name '*.exe' \) \
+            -exec cp {} upload/ \;
+          ls -la upload
+          if [ -z "$(ls -A upload)" ]; then
+            echo "No bundle produced" >&2
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: client-${{ matrix.name }}
+          path: client/upload/*
+          if-no-files-found: error
+
+  release:
+    name: Release
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: client-*
+          path: release-files
+          merge-multiple: true
+
+      - name: Generate changelog
+        id: changelog
+        run: |
+          TAG="client-${{ github.run_number }}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+          PREV_TAG=$(git tag --list 'client-*' --sort=-creatordate | head -n 1)
+          if [ -n "$PREV_TAG" ]; then
+            RANGE="$PREV_TAG..HEAD"
+            HEADER="Changes since \`$PREV_TAG\`:"
+          else
+            RANGE="HEAD"
+            HEADER="Initial client release."
+          fi
+
+          {
+            echo "$HEADER"
+            echo
+            git log "$RANGE" --no-merges --pretty=format:'- %s (%h) — %an' -- client
+            echo
+          } > notes.md
+          cat notes.md
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.changelog.outputs.tag }}
+          name: Client build ${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          body_path: notes.md
+          files: release-files/*

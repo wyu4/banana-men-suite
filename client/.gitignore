@@ -8,6 +8,3 @@
 
 # Ignore artifact tailwind.css
 assets/tailwind.css
-
-# Exclude lock file
-Cargo.lock
