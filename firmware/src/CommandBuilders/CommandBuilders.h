@@ -21,3 +21,8 @@ namespace MotorBuilder {
   Command* build_push_test();
   InstantCommand* build_disable();
 }
+
+namespace StatusLightBuilder {
+  SequentialCommandGroup* build_disabled();
+  SequentialCommandGroup* build_enabled();
+}

@@ -19,6 +19,7 @@ namespace Constants
   // Use UART port when writing to not interfere with encoders
   namespace PinConstants {
     constexpr uint8_t BATTERY_INPUT = 3;
+    constexpr uint8_t STATUS_LIGHT_PIN = 1;
 
     namespace Motor {
       constexpr uint8_t MOTOR_LEFT_SPEED = 14;
@@ -63,11 +64,6 @@ namespace Constants
       constexpr uint8_t IMU_SDA = Camera::SIOD_GPIO_NUM;
       constexpr uint8_t IMU_SCL = Camera::SIOC_GPIO_NUM;
     }
-
-    namespace Ultrasonic {
-      constexpr uint8_t ULTRASONIC_TRIG = 1;
-      constexpr uint8_t ULTRASONIC_ECHO = 2;
-    }
   };
 
   namespace LoggerConstants
@@ -94,9 +90,9 @@ namespace Constants
     constexpr uint16_t COUNTS_PER_ROT = PULSES_PER_ROT * 4;
     constexpr unsigned long VELOCITY_WINDOW_MS = 20;
 
-    constexpr double PID_LEFT_POSITION[] = { 0.0013, 0, 0 };
+    constexpr double PID_LEFT_POSITION[] = { 0.0014, 0, 0.00001 };
     constexpr double PID_POSITION_TOLERANCE = 10;
-    constexpr double PID_RIGHT_VELOCITY[] = { 0, 0, 0 };
+    constexpr double PID_RIGHT_POSITION[] = { 0.0014, 0, 0.00001 };
     constexpr double PID_HEADING[] = { 0, 0, 0 };
   };
 

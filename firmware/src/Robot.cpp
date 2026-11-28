@@ -27,12 +27,17 @@ void Robot::robot_periodic() {
 }
 
 void Robot::enable_init() {
+  idle_scheduler.unschedule(StatusLightBuilder::build_disabled());
+  idle_scheduler.schedule(StatusLightBuilder::build_enabled());
 }
 
 void Robot::disable_init() {
   auto sch = CommandScheduler::get_default();
   sch->unschedule_all();
   idle_scheduler.schedule(MotorBuilder::build_disable());
+
+  idle_scheduler.unschedule(StatusLightBuilder::build_enabled());
+  idle_scheduler.schedule(StatusLightBuilder::build_disabled());
 }
 
 void Robot::autonomous_init() {

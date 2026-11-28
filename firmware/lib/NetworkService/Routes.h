@@ -8,6 +8,7 @@ namespace Routes
 }
 
 namespace SocketHandler {
+  bool get_is_connected();
   void send_message(const char* str);
   void registerEncoders(Sensor::QuadratureEncoder left, Sensor::QuadratureEncoder right);
 }

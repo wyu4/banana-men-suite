@@ -189,6 +189,10 @@ namespace SocketHandler {
     free(msg);
   }
 
+  bool get_is_connected() {
+    return ws_file_desc.load() >= 0;
+  }
+
   void send_message(const char* str) {
     int file_descriptor = ws_file_desc.load();
     if (file_descriptor < 0) return;

@@ -35,6 +35,7 @@ static Motor::Controller right_controller(
 );
 
 static DataService::PIDController left_pid_deg(MotorConstants::PID_LEFT_POSITION[0], MotorConstants::PID_LEFT_POSITION[1], MotorConstants::PID_LEFT_POSITION[2]);
+static DataService::PIDController right_pid_deg(MotorConstants::PID_RIGHT_POSITION[0], MotorConstants::PID_RIGHT_POSITION[1], MotorConstants::PID_RIGHT_POSITION[2]);
 
 static DataService::VelocityController left_teleop_rate_limiter(MotorConstants::TELEOP_MOTOR_DUTY_CYCLE_ACCEL_S);
 static DataService::VelocityController right_teleop_rate_limiter(MotorConstants::TELEOP_MOTOR_DUTY_CYCLE_ACCEL_S);
@@ -53,6 +54,7 @@ static Command* periodic_cmd = new Command("Motor_Encoder/periodicCmd",
     left_encoder->update();
     right_encoder->update();
     left_pid_deg.update(left_encoder->read_deg());
+    right_pid_deg.update(right_encoder->read_deg());
     left_teleop_rate_limiter.update();
     right_teleop_rate_limiter.update();
   },
@@ -85,10 +87,10 @@ static Command* idle_cmd = new Command("Motor_Encoder/Teleop",
 
 
     left_pid_deg.set_setpoint(0, MotorConstants::PID_POSITION_TOLERANCE);
+    right_pid_deg.set_setpoint(0, MotorConstants::PID_POSITION_TOLERANCE);
 
-    auto fd = left_pid_deg.get_feedback();
-    left_controller.setPWM(fd);
-    right_controller.setPWM(fd);
+    left_controller.setPWM(left_pid_deg.get_feedback());
+    right_controller.setPWM(right_pid_deg.get_feedback());
   },
   []() {return false;},
   [](bool _) {
@@ -111,6 +113,7 @@ static Command* teleop_cmd = new Command("Motor_Encoder/Teleop",
     left_controller.setPWM(left_teleop_rate_limiter.get_position());
     right_controller.setPWM(right_teleop_rate_limiter.get_position());
     left_pid_deg.set_setpoint(left_encoder->read_deg());
+    right_pid_deg.set_setpoint(right_encoder->read_deg());
   },
   []() {return false;},
   [](bool _) {

@@ -11,6 +11,9 @@ using namespace Commands;
 
 void setup()
 {
+  pinMode(Constants::PinConstants::STATUS_LIGHT_PIN, OUTPUT);
+  analogWrite(Constants::PinConstants::STATUS_LIGHT_PIN, 0);
+
   delay(1000);
   Serial.begin(115200);
   Serial.println("==========================================");
@@ -24,6 +27,8 @@ void setup()
 
   esp_task_wdt_init(Constants::WDT_PANIC_LOOP_TIMEOUT_S, true);
   esp_task_wdt_add(NULL);
+
+  Robot::disable_init();
 }
 
 void periodic()

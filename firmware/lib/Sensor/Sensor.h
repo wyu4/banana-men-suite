@@ -14,14 +14,6 @@ namespace Sensor
     static void return_frame_buffer(camera_fb_t* frame_buffer);
   };
 
-  struct Ultrasonic
-  {
-    static void init();
-    static void trig_high();
-    static void trig_low();
-    static float read_dist_cm();
-  };
-
   struct QuadratureEncoder
   {
     QuadratureEncoder(uint8_t pin_a, uint8_t pin_b, bool inverted);

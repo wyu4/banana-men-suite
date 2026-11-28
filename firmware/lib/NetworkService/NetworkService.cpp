@@ -167,7 +167,7 @@ int launch_wifi(void (*on_disconnect)())
 
   esp_wifi_set_ps(WIFI_PS_NONE);
   esp_wifi_set_bandwidth(WIFI_IF_AP, NetworkConstants::BANDWIDTH);
-  WiFi.setTxPower(WIFI_POWER_15dBm);
+  WiFi.setTxPower(WIFI_POWER_19_5dBm);
 
   Logger.println("Access Point created!");
   Logger.print("AP IP Address: ");

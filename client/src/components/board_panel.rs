@@ -56,8 +56,8 @@ pub fn BoardPanel(#[props(default)] class: String) -> Element {
           }
         }
         TableEntry {label: "Connection", text: "{connection_status}"}
-        TableEntry {label: "IP Address*", text: metadata.ip}
-        TableEntry {label: "Primary Port*", text: "{metadata.port}"}
+        // TableEntry {label: "IP Address*", text: metadata.ip}
+        // TableEntry {label: "Primary Port*", text: "{metadata.port}"}
         TableEntry {label: "Stream Port", text: "{metadata.stream_port}"}
         TableEntry {label: "Stream Interval", text: "{metadata.stream_interval_ms}ms"}
         TableEntry {label: "PSRAM Use", text: "{psram_used_kb:.1}/{psram_total_kb:.1}kb ({psram_percent:.1}%)"}
