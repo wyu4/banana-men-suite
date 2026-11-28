@@ -103,6 +103,9 @@ struct BoardMetadata {
   logs: Signal<Vec<Log>>,
   left_deg: Signal<f32>,
   right_deg: Signal<f32>,
+  left_deg_per_s: Signal<f32>,
+  right_deg_per_s: Signal<f32>,
+  imu_deg_per_s: Signal<f32>,
 }
 
 impl BoardMetadata {
@@ -124,6 +127,9 @@ impl BoardMetadata {
       logs: Signal::new(Vec::<Log>::new()),
       left_deg: Signal::new(0_f32),
       right_deg: Signal::new(0_f32),
+      left_deg_per_s: Signal::new(0_f32),
+      right_deg_per_s: Signal::new(0_f32),
+      imu_deg_per_s: Signal::new(0_f32),
     }
   }
 }

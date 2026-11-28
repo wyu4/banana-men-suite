@@ -16,6 +16,7 @@ rdev = { git = "https://github.com/fufesou/rdev" }
 reqwest = { version = "0.13.5", features = ["stream"] }
 base64 = "0.23.1"
 dioxus-icons = "0.1.0"
+csv = "1.4.0"
 
 [features]
 default = ["desktop"]

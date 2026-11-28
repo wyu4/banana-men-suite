@@ -69,8 +69,8 @@ static SequentialCommandGroup* log_test_cmd = new SequentialCommandGroup(
         Logger.printf("Meters: [%.2f/%0.2f], Meters/Sec: [%.2f/%0.2f] FD: [%f]\n",
         left_encoder->read_rotations() * ChassisConstants::DIST_PER_SPROCKET_REV_MM / 1000.0f,
         right_encoder->read_rotations() * ChassisConstants::DIST_PER_SPROCKET_REV_MM / 1000.0f,
-        (left_encoder->read_deg_per_sec() / 360.0) * ChassisConstants::DIST_PER_SPROCKET_REV_MM / 1000.0f,
-        (right_encoder->read_deg_per_sec() / 360.0) * ChassisConstants::DIST_PER_SPROCKET_REV_MM / 1000.0f,
+        left_encoder->read_rotations_per_sec() * ChassisConstants::DIST_PER_SPROCKET_REV_MM / 1000.0f,
+        right_encoder->read_rotations_per_sec() * ChassisConstants::DIST_PER_SPROCKET_REV_MM / 1000.0f,
         left_pid_deg.get_feedback()
       );
     }),

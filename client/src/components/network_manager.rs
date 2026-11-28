@@ -257,49 +257,60 @@ fn deserialize_message_payload(metadata: &mut BoardMetadata, payload: &str) {
  *
  * (stripped index) - Type
  *
- * 0 - Stream Port
+ * 0 - Micros
  *
- * 1 - Stream Interval
+ * 1 - Stream Port
  *
- * 2 - free psram
+ * 2 - Stream Interval
  *
- * 3 - total psram
+ * 3 - free psram
  *
- * 4 - free heap
+ * 4 - total psram
  *
- * 5 - total heap
+ * 5 - free heap
  *
- * 6 - free flash
+ * 6 - total heap
  *
- * 7 - total flash
+ * 7 - free flash
  *
- * 8 - internal temp
+ * 8 - total flash
  *
- * 9 - voltage
+ * 9 - internal temp
  *
- * 10 - max voltage
+ * 10 - voltage
  *
- * 11 - Left degrees
+ * 11 - max voltage
  *
- * 12 - Right degrees
+ * 12 - Left degrees
+ *
+ * 13 - Right degrees
+ *
+ * 14 - Left deg/s
+ *
+ * 15 - Right deg/s
+ *
+ * 16 - IMU deg/s
  */
 fn deserialize_metadata(metadata: &mut BoardMetadata, text: &str) {
   match text.strip_prefix("meta;") {
     Some(value) => {
       value.split(";").enumerate().for_each(|(i, v)| match i {
-        0 => metadata.stream_port.set(String::from(v)),
-        1 => metadata.stream_interval_ms.set(pfield!(v)),
-        2 => metadata.psram_free.set(pfield!(v)),
-        3 => metadata.psram_total.set(pfield!(v)),
-        4 => metadata.heap_free.set(pfield!(v)),
-        5 => metadata.heap_total.set(pfield!(v)),
-        6 => metadata.flash_free.set(pfield!(v)),
-        7 => metadata.flash_total.set(pfield!(v)),
-        8 => metadata.temperature.set(pfield!(v)),
-        9 => metadata.voltage.set(pfield!(v)),
-        10 => metadata.max_voltage.set(pfield!(v)),
-        11 => metadata.left_deg.set(pfield!(v)),
-        12 => metadata.right_deg.set(pfield!(v)),
+        1 => metadata.stream_port.set(String::from(v)),
+        2 => metadata.stream_interval_ms.set(pfield!(v)),
+        3 => metadata.psram_free.set(pfield!(v)),
+        4 => metadata.psram_total.set(pfield!(v)),
+        5 => metadata.heap_free.set(pfield!(v)),
+        6 => metadata.heap_total.set(pfield!(v)),
+        7 => metadata.flash_free.set(pfield!(v)),
+        8 => metadata.flash_total.set(pfield!(v)),
+        9 => metadata.temperature.set(pfield!(v)),
+        10 => metadata.voltage.set(pfield!(v)),
+        11 => metadata.max_voltage.set(pfield!(v)),
+        12 => metadata.left_deg.set(pfield!(v)),
+        13 => metadata.right_deg.set(pfield!(v)),
+        14 => metadata.left_deg_per_s.set(pfield!(v)),
+        15 => metadata.right_deg_per_s.set(pfield!(v)),
+        16 => metadata.imu_deg_per_s.set(pfield!(v)),
         _ => {}
       });
     }

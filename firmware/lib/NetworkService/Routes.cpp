@@ -240,7 +240,8 @@ namespace SocketHandler {
 
       char body[NetworkConstants::SOCKET_METADATA_CAPACITY];
       snprintf(body, sizeof(body),
-        "meta;%u;%u;%u;%u;%u;%u;%u;%u;%.2f;%.2f;%.2f;%.4f;%.4f\0",
+        "meta;%lu;%u;%u;%u;%u;%u;%u;%u;%u;%.2f;%.2f;%.2f;%.4f;%.4f;%0.4f;%0.4f;%0.4f\0",
+        micros(),
         NetworkConstants::STREAM_PORT,
         (unsigned)NetworkConstants::STREAM_INTERVAL_MS,
         ESP.getFreePsram(),
@@ -253,7 +254,10 @@ namespace SocketHandler {
         Sensor::Battery::read_voltage(),
         BatteryConstants::MAX_VOLTAGE,
         left_enc != nullptr ? left_enc->read_deg() : 0.0f,
-        right_enc != nullptr ? right_enc->read_deg() : 0.0f
+        right_enc != nullptr ? right_enc->read_deg() : 0.0f,
+        left_enc != nullptr ? left_enc->read_deg_per_sec() : 0.0f,
+        right_enc != nullptr ? right_enc->read_deg_per_sec() : 0.0f,
+        SensorRegistry::imu_is_registered() ? Sensor::IMU::get_yaw_rad_per_s() * 180.0f / PI : 0.0f
       );
 
       send_message(body);

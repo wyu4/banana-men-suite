@@ -6,12 +6,20 @@
 using namespace Constants;
 using Sensor::IMU;
 
+static void increase(std::atomic<float>* a, float n) {
+  float old = a->load();
+  float next = 0;
+  do {
+    next = old + n;
+  } while (!a->compare_exchange_weak(old, next));
+}
+
 static Adafruit_MPU6050 sensor;
 static sensors_event_t a, g, temperature;
 
 static float bias = 0;
-static float yaw_rad = 0;
-static float yaw_rate_rad_s = 0;
+static std::atomic<float> yaw_rad{ 0 };
+static std::atomic<float> yaw_rate_rad_s{ 0 };
 static unsigned long prev_micros = 0;
 static std::atomic<bool> initialized{ false };
 
@@ -57,11 +65,12 @@ void IMU::periodic() {
   // float increment = (g.gyro.z - offset_yaw) * dt_sec;
   // if (abs(increment)) {
   yaw_rate_rad_s = g.gyro.z;
-  yaw_rad += (yaw_rate_rad_s - bias) * dt_sec;
+  increase(&yaw_rad, (yaw_rate_rad_s - bias) * dt_sec);
+  // += (yaw_rate_rad_s - bias) * dt_sec
   // }
 
-  if (yaw_rad > PI) yaw_rad -= 2 * PI;
-  if (yaw_rad < -PI) yaw_rad += 2 * PI;
+  if (yaw_rad > PI) increase(&yaw_rad, -2 * PI);
+  if (yaw_rad < -PI) increase(&yaw_rad, 2 * PI);
 }
 
 sensors_vec_t IMU::get_acceleration() {
@@ -76,6 +85,10 @@ float IMU::get_temperature_c() {
   return temperature.temperature;
 }
 
-float IMU::get_yaw() {
-  return yaw_rad;
+float IMU::get_yaw_rad() {
+  return yaw_rad.load();
+}
+
+float IMU::get_yaw_rad_per_s() {
+  return yaw_rate_rad_s.load();
 }
