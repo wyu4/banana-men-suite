@@ -93,6 +93,11 @@ namespace Constants
     constexpr uint16_t PULSES_PER_ROT = 11;
     constexpr uint16_t COUNTS_PER_ROT = PULSES_PER_ROT * 4;
     constexpr unsigned long VELOCITY_WINDOW_MS = 20;
+
+    constexpr double PID_LEFT_POSITION[] = { 0.0013, 0, 0 };
+    constexpr double PID_POSITION_TOLERANCE = 10;
+    constexpr double PID_RIGHT_VELOCITY[] = { 0, 0, 0 };
+    constexpr double PID_HEADING[] = { 0, 0, 0 };
   };
 
   namespace ChassisConstants
@@ -130,10 +135,10 @@ namespace Constants
 
     constexpr size_t API_METADATA_CAPACITY = 4096; // Roughly half is allocated for GitHub changes
 
-    constexpr uint32_t SOCKET_METADATA_INTERVAL_MS = 1000;
+    constexpr uint32_t SOCKET_METADATA_INTERVAL_MS = 250;
     constexpr size_t SOCKET_METADATA_CAPACITY = 256;
     constexpr size_t SOCKET_RECV_CHUNK_COUNT_CAPACITY = 16;
-    constexpr unsigned long SOCKET_PING_RECV_TIMEOUT_MS = 2000;
+    constexpr unsigned long SOCKET_PING_RECV_TIMEOUT_MS = 500;
     constexpr unsigned long SOCKET_PING_CHECK_INT_MS = 100;
   };
 

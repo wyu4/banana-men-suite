@@ -101,6 +101,8 @@ struct BoardMetadata {
   voltage: Signal<f32>,
   max_voltage: Signal<f32>,
   logs: Signal<Vec<Log>>,
+  left_deg: Signal<f32>,
+  right_deg: Signal<f32>,
 }
 
 impl BoardMetadata {
@@ -120,6 +122,8 @@ impl BoardMetadata {
       voltage: Signal::new(0_f32),
       max_voltage: Signal::new(12.6_f32),
       logs: Signal::new(Vec::<Log>::new()),
+      left_deg: Signal::new(0_f32),
+      right_deg: Signal::new(0_f32),
     }
   }
 }

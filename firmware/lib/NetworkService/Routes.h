@@ -1,5 +1,6 @@
 #pragma once
 #include <esp_http_server.h>
+#include "Sensor.h"
 
 namespace Routes
 {
@@ -8,4 +9,5 @@ namespace Routes
 
 namespace SocketHandler {
   void send_message(const char* str);
+  void registerEncoders(Sensor::QuadratureEncoder left, Sensor::QuadratureEncoder right);
 }

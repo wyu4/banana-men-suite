@@ -30,7 +30,9 @@ void Robot::enable_init() {
 }
 
 void Robot::disable_init() {
-
+  auto sch = CommandScheduler::get_default();
+  sch->unschedule_all();
+  idle_scheduler.schedule(MotorBuilder::build_disable());
 }
 
 void Robot::autonomous_init() {
@@ -52,6 +54,7 @@ void Robot::teleop_periodic() {};
 void Robot::idle_init() {
   auto sch = CommandScheduler::get_default();
   sch->unschedule_all();
+  sch->schedule(MotorBuilder::build_idle());
 };
 
 void Robot::idle_periodic() {

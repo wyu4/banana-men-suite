@@ -8,13 +8,13 @@
 using namespace Sensor;
 using namespace Constants;
 
-static Sensor::QuadratureEncoder left_encoder(
+static Sensor::QuadratureEncoder* left_encoder = new Sensor::QuadratureEncoder(
   PinConstants::Motor::ENCODER_LEFT_A,
   PinConstants::Motor::ENCODER_LEFT_B,
   MotorConstants::LEFT_ENCODER_INVERTED
 );
 
-static Sensor::QuadratureEncoder right_encoder(
+static Sensor::QuadratureEncoder* right_encoder = new Sensor::QuadratureEncoder(
   PinConstants::Motor::ENCODER_RIGHT_A,
   PinConstants::Motor::ENCODER_RIGHT_B,
   MotorConstants::RIGHT_ENCODER_INVERTED
@@ -34,19 +34,25 @@ static Motor::Controller right_controller(
   MotorConstants::RIGHT_INVERTED
 );
 
+static DataService::PIDController left_pid_deg(MotorConstants::PID_LEFT_POSITION[0], MotorConstants::PID_LEFT_POSITION[1], MotorConstants::PID_LEFT_POSITION[2]);
+
 static DataService::VelocityController left_teleop_rate_limiter(MotorConstants::TELEOP_MOTOR_DUTY_CYCLE_ACCEL_S);
 static DataService::VelocityController right_teleop_rate_limiter(MotorConstants::TELEOP_MOTOR_DUTY_CYCLE_ACCEL_S);
 
 static Command* periodic_cmd = new Command("Motor_Encoder/periodicCmd",
   []() {
-    left_encoder.init();
-    right_encoder.init();
+    left_encoder->init();
+    right_encoder->init();
     left_controller.init();
     right_controller.init();
+
+    SensorRegistry::register_left_encoder(left_encoder);
+    SensorRegistry::register_right_encoder(right_encoder);
   },
   []() {
-    left_encoder.update();
-    right_encoder.update();
+    left_encoder->update();
+    right_encoder->update();
+    left_pid_deg.update(left_encoder->read_deg());
     left_teleop_rate_limiter.update();
     right_teleop_rate_limiter.update();
   },
@@ -58,15 +64,37 @@ static SequentialCommandGroup* log_test_cmd = new SequentialCommandGroup(
   {
     new InstantCommand(
       []() {
-      Logger.printf("Meters: [%.2f/%0.2f], Meters/Sec: [%.2f/%0.2f]\n",
-        left_encoder.read_rotations() * ChassisConstants::DIST_PER_SPROCKET_REV_MM / 1000.0f,
-        right_encoder.read_rotations() * ChassisConstants::DIST_PER_SPROCKET_REV_MM / 1000.0f,
-        (left_encoder.read_deg_per_sec() / 360.0) * ChassisConstants::DIST_PER_SPROCKET_REV_MM / 1000.0f,
-        (right_encoder.read_deg_per_sec() / 360.0) * ChassisConstants::DIST_PER_SPROCKET_REV_MM / 1000.0f
+        Logger.printf("Meters: [%.2f/%0.2f], Meters/Sec: [%.2f/%0.2f] FD: [%f]\n",
+        left_encoder->read_rotations() * ChassisConstants::DIST_PER_SPROCKET_REV_MM / 1000.0f,
+        right_encoder->read_rotations() * ChassisConstants::DIST_PER_SPROCKET_REV_MM / 1000.0f,
+        (left_encoder->read_deg_per_sec() / 360.0) * ChassisConstants::DIST_PER_SPROCKET_REV_MM / 1000.0f,
+        (right_encoder->read_deg_per_sec() / 360.0) * ChassisConstants::DIST_PER_SPROCKET_REV_MM / 1000.0f,
+        left_pid_deg.get_feedback()
       );
     }),
     new WaitCommand(100)
   }, true);
+
+static Command* idle_cmd = new Command("Motor_Encoder/Teleop",
+  NULL,
+  []() {
+
+    bool active = RobotState::get_robot_y() > 0;
+
+    // Logger.printf("Received xy[%d][%d]\n", x, y);
+
+
+    left_pid_deg.set_setpoint(0, MotorConstants::PID_POSITION_TOLERANCE);
+
+    auto fd = left_pid_deg.get_feedback();
+    left_controller.setPWM(fd);
+    right_controller.setPWM(fd);
+  },
+  []() {return false;},
+  [](bool _) {
+    left_controller.cancel();
+    right_controller.cancel();
+  });
 
 static Command* teleop_cmd = new Command("Motor_Encoder/Teleop",
   NULL,
@@ -82,6 +110,7 @@ static Command* teleop_cmd = new Command("Motor_Encoder/Teleop",
 
     left_controller.setPWM(left_teleop_rate_limiter.get_position());
     right_controller.setPWM(right_teleop_rate_limiter.get_position());
+    left_pid_deg.set_setpoint(left_encoder->read_deg());
   },
   []() {return false;},
   [](bool _) {
@@ -107,6 +136,16 @@ static Command* pushbutton_test = new Command("Motor_Encoder/PushButtonTest",
   }
 );
 
+static InstantCommand* disable_cmd = new InstantCommand("Motor_Encoder/Disable", []() {
+  left_controller.cancel();
+  right_controller.cancel();
+  });
+
+
+Command* MotorBuilder::build_idle() {
+  return idle_cmd;
+}
+
 Command* MotorBuilder::build_periodic() {
   return periodic_cmd;
 }
@@ -121,4 +160,8 @@ Command* MotorBuilder::build_teleop() {
 
 Command* MotorBuilder::build_push_test() {
   return pushbutton_test;
+}
+
+InstantCommand* MotorBuilder::build_disable() {
+  return disable_cmd;
 }

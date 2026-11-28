@@ -26,7 +26,7 @@ use crate::BoardMetadata;
 use crate::ConnectionStatus;
 use crate::Log;
 
-const RECV_TIMEOUT_MS: u64 = 4000;
+const RECV_TIMEOUT_MS: u64 = 2000;
 const CONNECT_TIMEOUT_MS: u64 = 5000;
 const RETRY_TIMEOUT_MS: u64 = 2000;
 const MAX_LOGS: usize = 300;
@@ -278,6 +278,10 @@ fn deserialize_message_payload(metadata: &mut BoardMetadata, payload: &str) {
  * 9 - voltage
  *
  * 10 - max voltage
+ *
+ * 11 - Left degrees
+ *
+ * 12 - Right degrees
  */
 fn deserialize_metadata(metadata: &mut BoardMetadata, text: &str) {
   match text.strip_prefix("meta;") {
@@ -294,6 +298,8 @@ fn deserialize_metadata(metadata: &mut BoardMetadata, text: &str) {
         8 => metadata.temperature.set(pfield!(v)),
         9 => metadata.voltage.set(pfield!(v)),
         10 => metadata.max_voltage.set(pfield!(v)),
+        11 => metadata.left_deg.set(pfield!(v)),
+        12 => metadata.right_deg.set(pfield!(v)),
         _ => {}
       });
     }

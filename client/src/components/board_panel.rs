@@ -64,6 +64,11 @@ pub fn BoardPanel(#[props(default)] class: String) -> Element {
         TableEntry {label: "Heap Use", text: "{heap_used_kb:.1}/{heap_total_kb:.1}kb ({heap_percent:.1}%)"}
         TableEntry {label: "Flash Use", text: "{flash_used_kb:.1}/{flash_total_kb:.1}kb ({flash_percent:.1}%)"}
         TableEntry {label: "Internal Temperature", text: "{metadata.temperature}°C"}
+        div {
+          class: "flex flex-row justify-between items-center self-stretch gap-1.25",
+          TableEntry {label: "Left/Right Degrees", text: "{metadata.left_deg}°"}
+          TableEntry {label: "", text: "{metadata.right_deg}°"}
+        }
         Battery {voltage: voltage, maxvoltage: max_voltage}
       }
     }

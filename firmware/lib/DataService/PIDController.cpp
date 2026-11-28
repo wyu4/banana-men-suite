@@ -12,9 +12,12 @@ PIDController::PIDController(double p, double i, double d) : PIDController(p, i,
 
 }
 
-void PIDController::set_setpoint(double s) {
+void PIDController::set_setpoint(double s, double tol) {
   setpoint = s;
+  tolerance = tol;
 }
+
+void PIDController::set_setpoint(double s) { set_setpoint(s, 0); }
 
 void PIDController::update(double measured) {
   position = measured;

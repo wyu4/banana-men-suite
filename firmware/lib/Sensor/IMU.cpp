@@ -13,6 +13,7 @@ static float bias = 0;
 static float yaw_rad = 0;
 static float yaw_rate_rad_s = 0;
 static unsigned long prev_micros = 0;
+static std::atomic<bool> initialized{ false };
 
 void IMU::init() {
   if (!Wire.begin(PinConstants::IMU::IMU_SDA, PinConstants::IMU::IMU_SCL)) {
@@ -41,14 +42,17 @@ void IMU::init() {
 
   Logger.printf("IMU calibrated, yaw offset of %frad/s.\n", bias);
   prev_micros = micros();
+  initialized = true;
 }
 
 void IMU::periodic() {
-  sensor.getEvent(&a, &g, &temperature);
-
   unsigned long now = micros();
   float dt_sec = (now - prev_micros) / 1000000.0;
   prev_micros = now;
+
+  if (!initialized.load()) return;
+
+  sensor.getEvent(&a, &g, &temperature);
 
   // float increment = (g.gyro.z - offset_yaw) * dt_sec;
   // if (abs(increment)) {

@@ -64,3 +64,10 @@ namespace Sensor
     static float get_temperature_c();
   };
 }
+
+namespace SensorRegistry {
+  Sensor::QuadratureEncoder* get_left_encoder();
+  Sensor::QuadratureEncoder* get_right_encoder();
+  void register_left_encoder(Sensor::QuadratureEncoder* enc);
+  void register_right_encoder(Sensor::QuadratureEncoder* enc);
+}

@@ -40,6 +40,7 @@ namespace DataService {
     PIDController(double p, double i, double d, double error_sum_limit);
     PIDController(double p, double i, double d);
     void set_setpoint(double s);
+    void set_setpoint(double s, double tolerance);
     void update(double p);
     double get_feedback();
 
