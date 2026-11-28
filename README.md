@@ -1,13 +1,13 @@
-# Banana Bot
+# Banana Men Suite
 
 ![Tank Render](/TANK_RENDER.png)
 
 This is team Banana Men's code repository for the _PEO Ottawa Chapters Robotics Competition_. It includes two parts:
 
-- **[Banana Bot](#banana-bot):** The core firmware
+- **[Bananabot](#bananabot):** The core firmware
 - **[Banana Post](#banana-post):** The desktop client
 
-## Banana Bot
+## Bananabot
 
 ![C++](https://img.shields.io/badge/C%2B%2B-00599C?logo=cplusplus&logoColor=white) ![PlatformIO](https://img.shields.io/badge/PlatformIO-F5822A?logo=platformio&logoColor=white) ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white)
 
