@@ -75,8 +75,8 @@ namespace Constants
   {
     constexpr uint32_t LEFT_INVERTED = true;
     constexpr uint32_t RIGHT_INVERTED = true;
-    constexpr uint32_t LEFT_ENCODER_INVERTED = false;
-    constexpr uint32_t RIGHT_ENCODER_INVERTED = true;
+    constexpr uint32_t LEFT_ENCODER_INVERTED = true;
+    constexpr uint32_t RIGHT_ENCODER_INVERTED = false;
     constexpr uint32_t FREQUENCY_HZ = 1000; // Hz
     constexpr uint8_t RESOLUTION_BITS = 8; // Bits
     const int MAX_PWM = powf(2, RESOLUTION_BITS) - 1;
@@ -88,12 +88,16 @@ namespace Constants
     constexpr double MOTOR_REDUCTION = 1.0 / 30.0; // How much output rotation per motor rotation
     constexpr uint16_t PULSES_PER_ROT = 11;
     constexpr uint16_t COUNTS_PER_ROT = PULSES_PER_ROT * 4;
-    constexpr unsigned long VELOCITY_WINDOW_MS = 20;
+    constexpr unsigned long VELOCITY_WINDOW_MS = 30;
 
-    constexpr double PID_LEFT_POSITION[] = { 0.0014, 0, 0.00001 };
-    constexpr double PID_POSITION_TOLERANCE = 10;
-    constexpr double PID_RIGHT_POSITION[] = { 0.0014, 0, 0.00001 };
-    constexpr double PID_HEADING[] = { 0, 0, 0 };
+    constexpr double PIDF_LEFT_POSITION[] = { 0.0014, 0, 0.00001 };
+    constexpr double PIDF_RIGHT_POSITION[] = { 0.0014, 0, 0.00001 };
+    constexpr double PIDF_POSITION_TOLERANCE = 10;
+
+    constexpr double PIDF_LEFT_VELOCITY[] = { 0.0015, 0.0005, 0, 0.00077, 200 };
+    constexpr double PIDF_RIGHT_VELOCITY[] = { 0.0015, 0.0005, 0, 0.00077, 200 };
+    // constexpr double PID_VELOCITY_TOLERANCE = 0;
+    constexpr double PIDF_HEADING[] = { 0, 0, 0 };
   };
 
   namespace ChassisConstants
@@ -103,6 +107,8 @@ namespace Constants
     constexpr int SPROCKET_COUNT_MM = 12;
     constexpr double DIST_PER_SPROCKET_REV_MM = SPROCKET_COUNT_MM * SPROCKET_PITCH_MM;
     constexpr double DIST_PER_SPROCKET_REV_M = DIST_PER_SPROCKET_REV_MM / 1000.0f;
+    constexpr double MAX_M_PER_S = 0.5;
+    constexpr double MAX_DEG_PER_S = MAX_M_PER_S / DIST_PER_SPROCKET_REV_M * 360;
   }
 
   namespace NetworkConstants
@@ -131,7 +137,7 @@ namespace Constants
 
     constexpr size_t API_METADATA_CAPACITY = 4096; // Roughly half is allocated for GitHub changes
 
-    constexpr uint32_t SOCKET_METADATA_INTERVAL_MS = 250;
+    constexpr uint32_t SOCKET_METADATA_INTERVAL_MS = 200;
     constexpr size_t SOCKET_METADATA_CAPACITY = 256;
     constexpr size_t SOCKET_RECV_CHUNK_COUNT_CAPACITY = 16;
     constexpr unsigned long SOCKET_PING_RECV_TIMEOUT_MS = 500;

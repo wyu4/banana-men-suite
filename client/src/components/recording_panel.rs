@@ -2,7 +2,7 @@ use csv::Writer;
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{Disc, SaveAll, SquarePause, Trash, X};
 
-use crate::{components::ControlPanel, AppContext, BoardMetadata, ConnectionStatus};
+use crate::{components::{sensor_graph::SensorGraph, ControlPanel}, AppContext, BoardMetadata, ConnectionStatus};
 
 const MAX_RENDERED_ENTRIES: usize = 10000;
 
@@ -35,11 +35,11 @@ fn write_data(file_path: &str, entries: Vec<SensorEntry>) {
 }
 
 #[derive(Clone, PartialEq)]
-struct SensorEntry {
-  t_ms: u64,
-  left_velocity: f32,
-  right_velocity: f32,
-  imu_rad_per_s: f32,
+pub(crate) struct SensorEntry {
+  pub t_ms: u64,
+  pub left_velocity: f32,
+  pub right_velocity: f32,
+  pub imu_rad_per_s: f32,
 }
 
 impl SensorEntry {
@@ -174,16 +174,14 @@ pub fn RecordingPanel(#[props(default)] class: String) -> Element {
           }
         }
         div {
-          class: "bg-base widget p-2.5 flex flex-col justify-start items-center flex-1 self-stretch",
+          class: "bg-base widget p-2.5 flex flex-col justify-start items-center flex-1 self-stretch min-h-0 min-w-0",
           div {
             class: "self-stretch font-mono text-center text-xs select-none",
             p {
               "{connection_status}"
             }
           }
-          div {
-            class: "self-stretch flex-1"
-          }
+          SensorGraph { entries, class: "self-stretch flex-1 py-2.5" }
           ControlPanel {class: "self-stretch"}
         }
       }

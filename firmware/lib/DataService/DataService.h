@@ -36,13 +36,15 @@ namespace DataService {
     double estimated_heading = 0;
   };
 
-  struct PIDController {
-    PIDController(double p, double i, double d, double error_sum_limit);
-    PIDController(double p, double i, double d);
+  struct PIDFController {
+    PIDFController(double p, double i, double d, double f, double error_sum_limit);
+    PIDFController(double p, double i, double d, double f);
+    PIDFController(double p, double i, double d);
     void set_setpoint(double s);
     void set_setpoint(double s, double tolerance);
     void update(double p);
     double get_feedback();
+    void reset_sum();
 
   private:
     double position = 0;
@@ -55,6 +57,7 @@ namespace DataService {
     double p = 0;
     double i = 0;
     double d = 0;
+    double f = 0;
     unsigned long last_update_micros = 0;
   };
 

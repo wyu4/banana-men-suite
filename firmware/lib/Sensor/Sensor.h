@@ -4,6 +4,7 @@
 #include <Arduino.h>
 #include <atomic>
 #include "AdafruitSensors.h"
+#include <ESP32Encoder.h>
 
 namespace Sensor
 {
@@ -31,10 +32,9 @@ namespace Sensor
     const uint8_t ch_a;
     const uint8_t ch_b;
     const int8_t inversion_multiplier;
+    ESP32Encoder encoder;
     std::atomic<int32_t> counts{ 0 };
     std::atomic<float> counts_per_sec{ 0 };
-    bool last_a = false;
-    bool last_b = false;
     unsigned long last_micros = 0;
     int32_t window_start_counts = 0;
 

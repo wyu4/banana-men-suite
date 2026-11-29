@@ -5,6 +5,7 @@ mod control_panel;
 mod network_manager;
 mod recording_panel;
 mod restart_panel;
+mod sensor_graph;
 mod settings_panel;
 
 pub use board_panel::BoardPanel;

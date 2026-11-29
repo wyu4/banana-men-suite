@@ -3,23 +3,26 @@
 
 using namespace DataService;
 
-PIDController::PIDController(double p, double i, double d, double error_sum_limit) : p(p), i(i), d(d), error_sum_limit(error_sum_limit) {
+PIDFController::PIDFController(double p, double i, double d, double f, double error_sum_limit) : p(p), i(i), d(d), f(f), error_sum_limit(error_sum_limit) {
 
 }
 
-
-PIDController::PIDController(double p, double i, double d) : PIDController(p, i, d, -1) {
+PIDFController::PIDFController(double p, double i, double d, double f) : PIDFController(p, i, d, f, 0) {
 
 }
 
-void PIDController::set_setpoint(double s, double tol) {
+PIDFController::PIDFController(double p, double i, double d) : PIDFController(p, i, d, 0) {
+
+}
+
+void PIDFController::set_setpoint(double s, double tol) {
   setpoint = s;
   tolerance = tol;
 }
 
-void PIDController::set_setpoint(double s) { set_setpoint(s, 0); }
+void PIDFController::set_setpoint(double s) { set_setpoint(s, 0); }
 
-void PIDController::update(double measured) {
+void PIDFController::update(double measured) {
   position = measured;
 
   const double error = setpoint - position;
@@ -31,12 +34,13 @@ void PIDController::update(double measured) {
 
   const unsigned long now = micros();
   const double dt_s = (now - last_update_micros) * 0.000001;
+  const double f_term = (setpoint * f);
   if (dt_s <= 0) return;
   last_update_micros = now;
 
   if (tolerance > 0 && abs(error) <= tolerance) {
     last_position = position;
-    feedback = error_sum * i;
+    feedback = error_sum * i + f_term;
     return;
   }
 
@@ -50,9 +54,13 @@ void PIDController::update(double measured) {
   const double d_term = ((last_position - position) / dt_s) * d;
   last_position = position;
 
-  feedback = p_term + i_term + d_term;
+  feedback = p_term + i_term + d_term + f_term;
 }
 
-double PIDController::get_feedback() {
+double PIDFController::get_feedback() {
   return feedback;
+}
+
+void PIDFController::reset_sum() {
+  error_sum = 0;
 }

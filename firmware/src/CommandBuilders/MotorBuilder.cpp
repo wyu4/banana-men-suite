@@ -34,8 +34,23 @@ static Motor::Controller right_controller(
   MotorConstants::RIGHT_INVERTED
 );
 
-static DataService::PIDController left_pid_deg(MotorConstants::PID_LEFT_POSITION[0], MotorConstants::PID_LEFT_POSITION[1], MotorConstants::PID_LEFT_POSITION[2]);
-static DataService::PIDController right_pid_deg(MotorConstants::PID_RIGHT_POSITION[0], MotorConstants::PID_RIGHT_POSITION[1], MotorConstants::PID_RIGHT_POSITION[2]);
+static DataService::PIDFController left_pid_deg(MotorConstants::PIDF_LEFT_POSITION[0], MotorConstants::PIDF_LEFT_POSITION[1], MotorConstants::PIDF_LEFT_POSITION[2]);
+static DataService::PIDFController right_pid_deg(MotorConstants::PIDF_RIGHT_POSITION[0], MotorConstants::PIDF_RIGHT_POSITION[1], MotorConstants::PIDF_RIGHT_POSITION[2]);
+
+static DataService::PIDFController left_pid_deg_s(
+  MotorConstants::PIDF_LEFT_VELOCITY[0],
+  MotorConstants::PIDF_LEFT_VELOCITY[1],
+  MotorConstants::PIDF_LEFT_VELOCITY[2],
+  MotorConstants::PIDF_LEFT_VELOCITY[3],
+  MotorConstants::PIDF_LEFT_VELOCITY[4]
+);
+static DataService::PIDFController right_pid_deg_s(
+  MotorConstants::PIDF_RIGHT_VELOCITY[0],
+  MotorConstants::PIDF_RIGHT_VELOCITY[1],
+  MotorConstants::PIDF_RIGHT_VELOCITY[2],
+  MotorConstants::PIDF_RIGHT_VELOCITY[3],
+  MotorConstants::PIDF_RIGHT_VELOCITY[4]
+);
 
 static DataService::VelocityController left_teleop_rate_limiter(MotorConstants::TELEOP_MOTOR_DUTY_CYCLE_ACCEL_S);
 static DataService::VelocityController right_teleop_rate_limiter(MotorConstants::TELEOP_MOTOR_DUTY_CYCLE_ACCEL_S);
@@ -55,6 +70,8 @@ static Command* periodic_cmd = new Command("Motor_Encoder/periodicCmd",
     right_encoder->update();
     left_pid_deg.update(left_encoder->read_deg());
     right_pid_deg.update(right_encoder->read_deg());
+    left_pid_deg_s.update(left_encoder->read_deg_per_sec());
+    right_pid_deg_s.update(right_encoder->read_deg_per_sec());
     left_teleop_rate_limiter.update();
     right_teleop_rate_limiter.update();
   },
@@ -66,12 +83,7 @@ static SequentialCommandGroup* log_test_cmd = new SequentialCommandGroup(
   {
     new InstantCommand(
       []() {
-        Logger.printf("Meters: [%.2f/%0.2f], Meters/Sec: [%.2f/%0.2f] FD: [%f]\n",
-        left_encoder->read_rotations() * ChassisConstants::DIST_PER_SPROCKET_REV_MM / 1000.0f,
-        right_encoder->read_rotations() * ChassisConstants::DIST_PER_SPROCKET_REV_MM / 1000.0f,
-        left_encoder->read_rotations_per_sec() * ChassisConstants::DIST_PER_SPROCKET_REV_MM / 1000.0f,
-        right_encoder->read_rotations_per_sec() * ChassisConstants::DIST_PER_SPROCKET_REV_MM / 1000.0f,
-        left_pid_deg.get_feedback()
+        Logger.printf("Left/Right vel feedback: [%.4f][%.4f]\n", left_pid_deg_s.get_feedback(), right_pid_deg_s.get_feedback()
       );
     }),
     new WaitCommand(100)
@@ -86,8 +98,8 @@ static Command* idle_cmd = new Command("Motor_Encoder/Idle",
     // Logger.printf("Received xy[%d][%d]\n", x, y);
 
 
-    left_pid_deg.set_setpoint(0, MotorConstants::PID_POSITION_TOLERANCE);
-    right_pid_deg.set_setpoint(0, MotorConstants::PID_POSITION_TOLERANCE);
+    left_pid_deg.set_setpoint(0, MotorConstants::PIDF_POSITION_TOLERANCE);
+    right_pid_deg.set_setpoint(0, MotorConstants::PIDF_POSITION_TOLERANCE);
 
     left_controller.setPWM(left_pid_deg.get_feedback());
     right_controller.setPWM(right_pid_deg.get_feedback());
@@ -98,7 +110,7 @@ static Command* idle_cmd = new Command("Motor_Encoder/Idle",
     right_controller.cancel();
   });
 
-static Command* teleop_cmd = new Command("Motor_Encoder/Teleop",
+static Command* teleop_duty_cmd = new Command("Motor_Encoder/Teleop",
   NULL,
   []() {
 
@@ -112,6 +124,41 @@ static Command* teleop_cmd = new Command("Motor_Encoder/Teleop",
 
     left_controller.setPWM(left_teleop_rate_limiter.get_position());
     right_controller.setPWM(right_teleop_rate_limiter.get_position());
+    left_pid_deg.set_setpoint(left_encoder->read_deg());
+    right_pid_deg.set_setpoint(right_encoder->read_deg());
+    left_pid_deg_s.set_setpoint(left_encoder->read_deg_per_sec());
+    right_pid_deg_s.set_setpoint(right_encoder->read_deg_per_sec());
+  },
+  []() {return false;},
+  [](bool _) {
+    left_controller.cancel();
+    right_controller.cancel();
+    left_pid_deg_s.set_setpoint(0);
+    right_pid_deg_s.set_setpoint(0);
+    left_teleop_rate_limiter.reset();
+    right_teleop_rate_limiter.reset();
+  });
+
+static Command* teleop_pid_cmd = new Command("Motor_Encoder/Teleop",
+  NULL,
+  []() {
+    float x = RobotState::get_robot_x() * MotorConstants::TELEOP_MOTOR_TURN_MULTIPLIER;
+    float y = RobotState::get_robot_y();
+
+    // Logger.printf("Received xy[%d][%d]\n", x, y);
+
+    float left_mult = constrain((x + y), -1, 1) * MotorConstants::TELEOP_MOTOR_DUTY_CYCLE_MULTIPLIER;
+    float right_mult = constrain((y - x), -1, 1) * MotorConstants::TELEOP_MOTOR_DUTY_CYCLE_MULTIPLIER;
+
+    left_pid_deg_s.set_setpoint(left_mult * ChassisConstants::MAX_DEG_PER_S);
+    right_pid_deg_s.set_setpoint(right_mult * ChassisConstants::MAX_DEG_PER_S);
+
+    left_teleop_rate_limiter.set_goal(left_mult != 0 ? left_pid_deg_s.get_feedback() : 0);
+    right_teleop_rate_limiter.set_goal(right_mult != 0 ? right_pid_deg_s.get_feedback() : 0);
+
+    left_controller.setPWM(left_teleop_rate_limiter.get_position());
+    right_controller.setPWM(right_teleop_rate_limiter.get_position());
+
     left_pid_deg.set_setpoint(left_encoder->read_deg());
     right_pid_deg.set_setpoint(right_encoder->read_deg());
   },
@@ -139,10 +186,16 @@ static Command* pushbutton_test = new Command("Motor_Encoder/PushButtonTest",
   }
 );
 
-static InstantCommand* disable_cmd = new InstantCommand("Motor_Encoder/Disable", []() {
-  left_controller.cancel();
-  right_controller.cancel();
-  });
+static InstantCommand* disable_cmd = new InstantCommand("Motor_Encoder/Disable",
+  []() {
+    left_controller.cancel();
+    right_controller.cancel();
+    left_pid_deg_s.set_setpoint(0);
+    right_pid_deg_s.set_setpoint(0);
+    left_pid_deg_s.reset_sum();
+    right_pid_deg_s.reset_sum();
+  }
+);
 
 
 Command* MotorBuilder::build_idle() {
@@ -158,7 +211,7 @@ SequentialCommandGroup* MotorBuilder::build_log_test() {
 }
 
 Command* MotorBuilder::build_teleop() {
-  return teleop_cmd;
+  return teleop_pid_cmd;
 }
 
 Command* MotorBuilder::build_push_test() {
