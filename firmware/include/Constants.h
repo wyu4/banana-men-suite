@@ -125,7 +125,7 @@ namespace Constants
     constexpr uint16_t STREAM_PORT = 81;
     constexpr size_t STREAM_SEND_CAPACITY = 32 * 1024;
     constexpr size_t STREAM_HEADER_CAPACITY = 128;
-    constexpr uint32_t STREAM_INTERVAL_MS = FPS_30;
+    constexpr uint32_t STREAM_INTERVAL_MS = FPS_10;
     constexpr bool STREAM_NAGLE_ALGORITHM_DISABLED = true;
     constexpr uint16_t STREAM_SEND_TIMEOUT_S = 5; // tolerate brief Wi-Fi stalls mid-stream
     constexpr uint16_t STREAM_RECV_TIMEOUT_S = 5;
@@ -163,7 +163,7 @@ namespace Constants
     // Image constexprants
     constexpr pixformat_t FORMAT = PIXFORMAT_JPEG;
     constexpr framesize_t FRAME_SIZE = FRAMESIZE_QVGA;
-    constexpr int OUTPUT_QUALITY = 15; // 0-63, lower = higher quality
+    constexpr int OUTPUT_QUALITY = 20; // 0-63, lower = higher quality
     constexpr int FRAME_BUFFER_COUNT = 2;
     constexpr camera_fb_location_t FRAME_BUFFER_LOCATION = CAMERA_FB_IN_PSRAM;
     constexpr camera_grab_mode_t GRAB_MODE = CAMERA_GRAB_LATEST;

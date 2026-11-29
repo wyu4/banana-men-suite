@@ -77,8 +77,9 @@ impl Movement {
       y: Signal::new(0),
     }
   }
-  fn to_str(self) -> String {
-    String::from(format!("xy;{:?};{:?}", self.x.peek(), self.y.peek()))
+  /// Body of an 'xy' command; the timestamp is added by `SocketAction::SendTimed`.
+  fn to_body(self) -> String {
+    format!("{};{}", self.x.peek(), self.y.peek())
   }
   fn reset(mut self) -> () {
     self.x.set(0);
@@ -196,7 +197,7 @@ fn App() -> Element {
   let movement_metadata = use_hook(Movement::new);
   let board_metadata = use_hook(BoardMetadata::new);
 
-  let ws = use_board_websocket(board_metadata, connection);
+  let ws = use_board_websocket(board_metadata, connection, enabled);
 
   use_context_provider(|| AppContext {
     board_metadata: board_metadata,
@@ -310,7 +311,6 @@ fn App() -> Element {
 
   use_resource(move || async move {
     loop {
-      // println!("{:?}", movement_metadata.to_str());
       if connection() != ConnectionStatus::Connected {
         // sleep(Duration::from_millis(UPDATE_INT_MS)).await;
         break;
@@ -318,7 +318,10 @@ fn App() -> Element {
 
       // movement_metadata.x.id();
       // movement_metadata.y.id();
-      let _ = ws.send(SocketAction::Send(movement_metadata.to_str()));
+      ws.send(SocketAction::SendTimed {
+        tag: "xy",
+        body: movement_metadata.to_body(),
+      });
 
       sleep(Duration::from_millis(UPDATE_INT_MS)).await;
     }
@@ -327,7 +330,7 @@ fn App() -> Element {
   // use_effect(move || {
   //   (movement_metadata.x)();
   //   (movement_metadata.y)();
-  //   println!("Movement: {:?}", movement_metadata.to_str());
+  //   println!("Movement: {:?}", movement_metadata.to_body());
   // });
 
   // // Test the voltage animation

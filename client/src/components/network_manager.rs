@@ -1,3 +1,4 @@
+use std::collections::VecDeque;
 use std::io;
 use std::io::ErrorKind::TimedOut;
 use std::time::Duration;
@@ -31,12 +32,75 @@ const CONNECT_TIMEOUT_MS: u64 = 5000;
 const RETRY_TIMEOUT_MS: u64 = 2000;
 const MAX_LOGS: usize = 300;
 const DISABLE_NAGLE_ALGORITHM: bool = true;
+/// How long a 'meta' sample stays in the clock-sync window. Long enough to catch a
+/// low-latency packet, short enough to follow crystal drift.
+const CLOCK_SYNC_WINDOW_MS: u64 = 5000;
 
 type Socket = WebSocketStream<MaybeTlsStream<TcpStream>>;
 pub enum SocketAction {
   Connect(String),
   Send(String),
+  /// Sends `<tag>;<estimated board ms>;<body>`, stamped at the moment it goes out.
+  /// Dropped if the board clock hasn't been synced yet (no 'meta' received on this connection).
+  SendTimed { tag: &'static str, body: String },
   Disconnect(),
+}
+
+/// Estimates the board's `millis()` from the timestamps in its 'meta' packets.
+///
+/// Each sample gives `offset = board_ms - local_ms`, which is the true offset minus that
+/// packet's one-way latency. Taking the largest offset in a recent window picks the
+/// fastest packet, so the estimate never runs ahead of the board and lags it by roughly
+/// the minimum downlink latency. The board then sees `command age ≈ uplink + min downlink`.
+struct BoardClock {
+  epoch: Instant,
+  samples: VecDeque<(Instant, i64)>,
+  last_board_ms: Option<u64>,
+}
+
+impl BoardClock {
+  fn new() -> Self {
+    Self {
+      epoch: Instant::now(),
+      samples: VecDeque::new(),
+      last_board_ms: None,
+    }
+  }
+
+  fn reset(&mut self) {
+    self.samples.clear();
+    self.last_board_ms = None;
+  }
+
+  fn local_ms(&self, at: Instant) -> i64 {
+    at.duration_since(self.epoch).as_millis() as i64
+  }
+
+  fn observe(&mut self, board_ms: u64) {
+    let now = Instant::now();
+    // Board millis() went backwards: it rebooted (or wrapped), old samples are meaningless.
+    if self.last_board_ms.is_some_and(|last| board_ms < last) {
+      self.samples.clear();
+    }
+    self.last_board_ms = Some(board_ms);
+
+    let window = Duration::from_millis(CLOCK_SYNC_WINDOW_MS);
+    while self
+      .samples
+      .front()
+      .is_some_and(|(t, _)| now.duration_since(*t) > window)
+    {
+      self.samples.pop_front();
+    }
+    self.samples.push_back((now, board_ms as i64 - self.local_ms(now)));
+  }
+
+  /// Board time right now, truncated to 32 bits to match the ESP32's `millis()`.
+  fn board_now(&self) -> Option<u32> {
+    let offset = self.samples.iter().map(|(_, o)| *o).max()?;
+    let estimate = self.local_ms(Instant::now()) + offset;
+    Some(estimate.max(0) as u64 as u32)
+  }
 }
 
 enum SocketEvent {
@@ -48,12 +112,14 @@ enum SocketEvent {
 pub fn use_board_websocket(
   mut metadata: BoardMetadata,
   mut connection: Signal<ConnectionStatus>,
+  mut enabled: Signal<bool>,
 ) -> Coroutine<SocketAction> {
   let ws = use_coroutine(
     move |mut receiver: UnboundedReceiver<SocketAction>| async move {
       let mut last_recv = Instant::now();
       let mut socket: Option<Socket> = None;
       let mut ws_url: Option<String> = None;
+      let mut clock = BoardClock::new();
 
       loop {
         let event = {
@@ -99,12 +165,16 @@ pub fn use_board_websocket(
         match event {
           SocketEvent::Incoming(Some(Ok(Message::Text(text)))) => {
             last_recv = Instant::now();
-            handle_message(&mut metadata, text.as_str());
+            if let Some(board_ms) = parse_meta_millis(text.as_str()) {
+              clock.observe(board_ms);
+            }
+            handle_message(&mut metadata, &mut enabled, text.as_str());
           }
           SocketEvent::Incoming(Some(Ok(Message::Close(_)))) | SocketEvent::Incoming(None) => {
             last_recv = Instant::now();
             println!("Socket closed by board");
             socket = None;
+            clock.reset();
             connection.set(ConnectionStatus::Disconnected);
           }
           SocketEvent::Incoming(Some(Err(e))) => {
@@ -113,6 +183,7 @@ pub fn use_board_websocket(
               let _ = socket.unwrap().close(None).await;
             }
             socket = None;
+            clock.reset();
             connection.set(ConnectionStatus::Failed);
           }
           SocketEvent::Incoming(Some(Ok(_))) => {}
@@ -122,6 +193,7 @@ pub fn use_board_websocket(
             }
 
             connection.set(ConnectionStatus::Connecting);
+            clock.reset();
 
             let attempt = attempt_connection(url.as_str());
             let timer = sleep(Duration::from_secs(1));
@@ -149,6 +221,23 @@ pub fn use_board_websocket(
               }
             }
           }
+          SocketEvent::Action(Some(SocketAction::SendTimed { tag, body })) => {
+            let Some(s) = socket.as_mut() else { continue };
+            let Some(board_ms) = clock.board_now() else {
+              eprintln!("Dropping '{tag}' command: board clock not synced yet.");
+              // Don't leave the UI showing "Enabled" for an enable that never went out.
+              if tag == "robotstate" && *enabled.peek() {
+                enabled.set(false);
+              }
+              continue;
+            };
+            if let Err(e) = s.send(Message::text(format!("{tag};{board_ms};{body}"))).await {
+              eprintln!("Failed to send text through websocket: {e}");
+              let _ = socket.take().unwrap().close(None).await;
+              clock.reset();
+              connection.set(ConnectionStatus::Failed);
+            }
+          }
           SocketEvent::Action(None) => break,
           SocketEvent::Action(Some(SocketAction::Disconnect())) => {
             println!("Disconnect triggered on desktop side.");
@@ -164,6 +253,7 @@ pub fn use_board_websocket(
             };
 
             connection.set(ConnectionStatus::Retrying);
+            clock.reset();
 
             let url_clone = ws_url.as_deref().unwrap();
 
@@ -222,10 +312,21 @@ async fn attempt_connection(url: &str) -> Option<Socket> {
   }
 }
 
-fn handle_message(metadata: &mut BoardMetadata, text: &str) {
+/// The board's millis() is the first field of a 'meta' packet.
+fn parse_meta_millis(text: &str) -> Option<u64> {
+  text.strip_prefix("meta;")?.split(';').next()?.parse().ok()
+}
+
+fn handle_message(metadata: &mut BoardMetadata, enabled: &mut Signal<bool>, text: &str) {
   println!("Received websocket message: \"{text}\"");
   if text.starts_with("meta") {
     deserialize_metadata(metadata, text);
+  } else if let Some(reason) = text.strip_prefix("disable;") {
+    // Board force-disabled itself (e.g. command latency); mirror it in the UI.
+    eprintln!("Board force-disabled: {reason}");
+    if *enabled.peek() {
+      enabled.set(false);
+    }
   } else if let Some(payload) = text.strip_prefix("msg;") {
     deserialize_message_payload(metadata, payload);
   }

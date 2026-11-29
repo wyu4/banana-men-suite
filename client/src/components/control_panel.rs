@@ -37,10 +37,15 @@ pub fn ControlPanel(#[props(default)] class: String) -> Element {
     };
     let str_enabled = if enabled() { "1" } else { "0" };
 
-    let content = format!("robotstate;{};{}", str_enabled, str_phase);
+    let body = format!("{};{}", str_enabled, str_phase);
 
-    println!("Sending [{content}] to board.");
-    let _ = ws_sender.send(SocketAction::Send(content.into())).await;
+    println!("Sending [robotstate;<ts>;{body}] to board.");
+    let _ = ws_sender
+      .send(SocketAction::SendTimed {
+        tag: "robotstate",
+        body,
+      })
+      .await;
   });
 
   use_effect(move || {

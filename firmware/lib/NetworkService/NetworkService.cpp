@@ -103,6 +103,8 @@ int launch_wifi(void (*on_disconnect)())
     return 1;
   }
 
+  WiFi.setSleep(WIFI_PS_NONE);
+
   Logger.print(F("Starting Wifi with SSID \""));
   Logger.print(Credentials::SSID);
   Logger.print(F("\" and password "));
@@ -123,8 +125,6 @@ int launch_wifi(void (*on_disconnect)())
 
   WiFi.mode(WIFI_AP);
 
-  WiFi.setSleep(WIFI_PS_NONE);
-
   WiFi.onEvent(
     [](WiFiEvent_t event, WiFiEventInfo_t info)
     {
@@ -142,6 +142,9 @@ int launch_wifi(void (*on_disconnect)())
       char stringified[18];
       stringify_mac(stringified, info.wifi_ap_stadisconnected.mac);
       Logger.printf("Client disconnected (MAC: %s)\n", stringified);
+      // A vanished station never sends a TCP FIN, so the websocket would otherwise look alive
+      // until the ping timeout. MAX_CLIENTS is 1, so this station was the websocket client.
+      SocketHandler::close_session("WiFi client left");
       if (on_disconnect)
       {
         on_disconnect();

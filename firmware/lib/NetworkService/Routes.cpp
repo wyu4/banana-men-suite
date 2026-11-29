@@ -83,6 +83,65 @@ namespace SocketHandler {
   static TaskHandle_t ping_check_task = NULL;
   static std::atomic<int> ws_file_desc{ -1 };
   static std::atomic<unsigned long> last_ping_recv{ 0 };
+  static std::atomic<unsigned long> ws_opened_ms{ 0 };
+
+  enum class CommandAge { FRESH, STALE, EXPIRED };
+
+  // Rate-limited so a stream of late 20Hz 'xy' packets doesn't flood the console.
+  static void log_late_command(const char* tag, long age_ms, const char* action) {
+    static unsigned long last_log_ms = 0;
+    static unsigned suppressed = 0;
+    unsigned long now = millis();
+    if (last_log_ms != 0 && now - last_log_ms < 1000) {
+      suppressed++;
+      return;
+    }
+    Logger.printf("Websocket '%s' command is %ldms old; %s (%u similar suppressed).\n", tag, age_ms, action, suppressed);
+    last_log_ms = now;
+    suppressed = 0;
+  }
+
+  // Compares the client's board-clock timestamp against millis(). Unparseable timestamps and
+  // ones too far in the future (stale clock sync, e.g. across a board reboot) count as EXPIRED.
+  static CommandAge check_command_age(const char* raw_ts, long* age_out) {
+    char* end = nullptr;
+    unsigned long ts = strtoul(raw_ts, &end, 10);
+    if (end == raw_ts || *end != '\0') {
+      *age_out = -1;
+      return CommandAge::EXPIRED;
+    }
+
+    // Signed difference so the comparison survives millis() wrapping.
+    long age = (long)(int32_t)(uint32_t)(millis() - ts);
+    *age_out = age;
+
+    if (age < -NetworkConstants::SOCKET_CMD_FUTURE_TOLERANCE_MS) return CommandAge::EXPIRED;
+    if (age > NetworkConstants::SOCKET_CMD_DISABLE_LATENCY_MS) return CommandAge::EXPIRED;
+    if (age > NetworkConstants::SOCKET_CMD_IGNORE_LATENCY_MS) return CommandAge::STALE;
+    return CommandAge::FRESH;
+  }
+
+  // Tells the client the board disabled itself, so its UI drops out of "Enabled".
+  // Format: disable;<reason>
+  static void echo_force_disable(const char* reason) {
+    char body[96];
+    snprintf(body, sizeof(body), "disable;%s", reason);
+    send_message(body);
+  }
+
+  static void disable_for_latency(const char* tag, long age_ms) {
+    set_robot_xy(0, 0);
+    // Echo even if already disabled, in case the client thinks it's enabled (e.g. a late enable).
+    bool was_enabled = get_robot_enabled();
+    set_robot_enabled(false);
+    char reason[64];
+    snprintf(reason, sizeof(reason), "'%s' command %ldms old", tag, age_ms);
+    echo_force_disable(reason);
+    if (was_enabled) {
+      Logger.printf("Websocket '%s' command is %ldms old (limit %ldms). Robot disabled.\n",
+        tag, age_ms, NetworkConstants::SOCKET_CMD_DISABLE_LATENCY_MS);
+    }
+  }
 
   static void handle_websocket_receives(uint8_t** payload, size_t length) {
     char* casted_payload = (char*)*payload;
@@ -107,16 +166,37 @@ namespace SocketHandler {
 
     const char* tag = chunk_buffer[0];
     if (strcmp(tag, "robotstate") == 0) {
-      if (chunk_count < 3) {
-        Logger.printf("Websocket 'robotstate' packet expects 3 chunks, got %u.\n", chunk_count);
+      // Format: robotstate;<board ms>;<enabled>;<phase>
+      if (chunk_count < 4) {
+        Logger.printf("Websocket 'robotstate' packet expects 4 chunks, got %u.\n", chunk_count);
         return;
       }
-      // Logger.printf("Recv enabled: %s\n", chunk_buffer[1]);
-      set_robot_enabled(strcmp(chunk_buffer[1], "1") == 0);
-      if (strcmp(chunk_buffer[2], "teleop") == 0) {
+      const bool wants_enabled = strcmp(chunk_buffer[2], "1") == 0;
+
+      // A disable request is always honored, no matter how late it arrives.
+      long age;
+      CommandAge freshness = check_command_age(chunk_buffer[1], &age);
+      if (wants_enabled && freshness == CommandAge::EXPIRED) {
+        disable_for_latency(tag, age);
+        return;
+      }
+      if (wants_enabled && freshness == CommandAge::STALE) {
+        log_late_command(tag, age, "enable ignored");
+        // The client already shows "Enabled"; tell it the enable didn't take.
+        if (!get_robot_enabled()) {
+          char reason[64];
+          snprintf(reason, sizeof(reason), "enable %ldms old, ignored", age);
+          echo_force_disable(reason);
+        }
+        return;
+      }
+
+      // Logger.printf("Recv enabled: %s\n", chunk_buffer[2]);
+      set_robot_enabled(wants_enabled);
+      if (strcmp(chunk_buffer[3], "teleop") == 0) {
         set_robot_phase(Phase::TELEOP);
       }
-      else if (strcmp(chunk_buffer[2], "auto") == 0) {
+      else if (strcmp(chunk_buffer[3], "auto") == 0) {
         set_robot_phase(Phase::AUTO);
       }
       else {
@@ -135,13 +215,28 @@ namespace SocketHandler {
       ESP.restart();
     }
     else if (strcmp(tag, "xy") == 0) {
-      // Format: xy;<x>;<y>
-      if (chunk_count < 3) {
-        Logger.printf("Websocket 'xy' packet expects 3 chunks, got %u.\n", chunk_count);
+      // Format: xy;<board ms>;<x>;<y>
+      if (chunk_count < 4) {
+        Logger.printf("Websocket 'xy' packet expects 4 chunks, got %u.\n", chunk_count);
         return;
       }
-      char* raw_x = chunk_buffer[1];
-      char* raw_y = chunk_buffer[2];
+
+      // Late packets don't refresh last_ping_recv, so a sustained stall still trips the ping timeouts.
+      long age;
+      CommandAge freshness = check_command_age(chunk_buffer[1], &age);
+      if (freshness == CommandAge::EXPIRED) {
+        // Only echo when it actually changes state; xy streams at 20Hz.
+        if (get_robot_enabled()) disable_for_latency(tag, age);
+        else set_robot_xy(0, 0);
+        return;
+      }
+      if (freshness == CommandAge::STALE) {
+        log_late_command(tag, age, "ignored");
+        return;
+      }
+
+      char* raw_x = chunk_buffer[2];
+      char* raw_y = chunk_buffer[3];
       int8_t x, y;
       if (strcmp(raw_x, "1") == 0) {
         x = 1;
@@ -266,6 +361,20 @@ namespace SocketHandler {
     }
   }
 
+  void close_session(const char* reason) {
+    // exchange() so concurrent callers (ping task, WiFi event) only close once.
+    int file_descriptor = ws_file_desc.exchange(-1);
+    set_robot_xy(0, 0);
+    set_robot_enabled(false);
+    if (file_descriptor < 0) return;
+
+    Logger.printf("Closing websocket session: %s.\n", reason);
+    esp_err_t res = httpd_sess_trigger_close(ws_server, file_descriptor);
+    if (res != ESP_OK) {
+      Logger.printf("Could not close websocket session (%s).\n", esp_err_to_name(res));
+    }
+  }
+
   static void ping_check_loop(void*) {
     TickType_t last_tick = xTaskGetTickCount();
     bool stalled = false;
@@ -283,14 +392,18 @@ namespace SocketHandler {
         continue;
       }
 
+      // Before the first fresh 'xy', time the connection from when it opened. Otherwise a client
+      // that vanishes before syncing its clock would hold the socket (and the status light) forever.
       unsigned long last_ping = last_ping_recv.load();
-      if (last_ping == 0) { continue; }
+      const bool has_pinged = last_ping != 0;
+      unsigned long dt = millis() - (has_pinged ? last_ping : ws_opened_ms.load());
 
-      unsigned long dt = millis() - last_ping;
-
+      if (!has_pinged) {
+        stalled = false;
+      }
       // Brief stall: stop driving but keep the socket open, so a short WiFi hiccup
       // doesn't force a full reconnect. The next 'xy' packet resumes driving.
-      if (dt > NetworkConstants::SOCKET_PING_STOP_TIMEOUT_MS) {
+      else if (dt > NetworkConstants::SOCKET_PING_STOP_TIMEOUT_MS) {
         if (!stalled) {
           stalled = true;
           set_robot_xy(0, 0);
@@ -304,17 +417,9 @@ namespace SocketHandler {
 
       // Long stall: assume the client is gone
       if (dt > NetworkConstants::SOCKET_PING_CLOSE_TIMEOUT_MS) {
-        Logger.printf("Websocket client timed out (%lums elapsed since ping). Closing connection...\n", dt);
-        set_robot_enabled(false);
-        esp_err_t res = httpd_sess_trigger_close(ws_server, file_descriptor);
-        if (res == ESP_OK) {
-          Logger.println("Websocket connection closed.");
-        }
-        else {
-          Logger.printf("Could not close websocket session (%s).\n", esp_err_to_name(res));
-        }
-
-        ws_file_desc = -1;
+        char reason[64];
+        snprintf(reason, sizeof(reason), "%lums without %s", dt, has_pinged ? "a ping" : "a first ping");
+        close_session(reason);
         stalled = false;
       }
     }
@@ -491,9 +596,11 @@ namespace Handler
         setsockopt(socket_descriptor, IPPROTO_TCP, TCP_NODELAY, &no_delay, sizeof(no_delay));
       }
 
+      // Publish the descriptor last so the ping task never sees it with stale timing state.
+      SocketHandler::last_ping_recv = 0;
+      SocketHandler::ws_opened_ms = millis();
       SocketHandler::ws_file_desc = socket_descriptor;
       Logger.println("New websocket connection opened.");
-      SocketHandler::last_ping_recv = 0;
 
       return ESP_OK;
     }
