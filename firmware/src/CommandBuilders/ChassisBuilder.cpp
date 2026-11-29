@@ -258,16 +258,16 @@ static InstantCommand* disable_cmd = new InstantCommand("Motor_Encoder/Disable",
 static Command* test_rot_cmd = new SequentialCommandGroup(
   {
     AutoBuilder::build_turn_to_deg(0, false),
-    new WaitCommand(500),
-    AutoBuilder::build_turn_to_deg(90, false),
-    new WaitCommand(500),
-    AutoBuilder::build_turn_to_deg(180, false),
-    new WaitCommand(500),
-    AutoBuilder::build_turn_to_deg(270, false),
-    new WaitCommand(500),
-    AutoBuilder::build_turn_to_deg(360, false),
-    new WaitCommand(500),
-    AutoBuilder::build_turn_to_deg(0, false),
+    // new WaitCommand(500),
+    // AutoBuilder::build_turn_to_deg(90, false),
+    // new WaitCommand(500),
+    // AutoBuilder::build_turn_to_deg(180, false),
+    // new WaitCommand(500),
+    // AutoBuilder::build_turn_to_deg(270, false),
+    // new WaitCommand(500),
+    // AutoBuilder::build_turn_to_deg(360, false),
+    // new WaitCommand(500),
+    // AutoBuilder::build_turn_to_deg(0, false),
     disable_cmd
   }
 );
@@ -284,7 +284,12 @@ static Command* test_m_cmd = new SequentialCommandGroup(
 static PrintCommand* no_cmd = new PrintCommand("No Configured Command.");
 
 Command* ChassisBuilder::build_idle() {
-  return test_m_cmd;
+  // return disable_cmd;
+  return new SequentialCommandGroup({
+    test_rot_cmd,
+    AutoBuilder::build_move_m(0.5),
+    disable_cmd
+    });
 }
 
 Command* ChassisBuilder::build_periodic() {
