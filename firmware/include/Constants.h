@@ -94,8 +94,8 @@ namespace Constants
     constexpr double PIDF_RIGHT_POSITION[] = { 0.0014, 0, 0.00001 };
     constexpr double PIDF_POSITION_TOLERANCE = 10;
 
-    constexpr double PIDF_LEFT_VELOCITY[] = { 0.0015, 0.0005, 0, 0.00077, 200 };
-    constexpr double PIDF_RIGHT_VELOCITY[] = { 0.0015, 0.0005, 0, 0.00077, 200 };
+    constexpr double PIDF_LEFT_VELOCITY[] = { 0.0015, 0.0005, 0, 0.00077, 50 };
+    constexpr double PIDF_RIGHT_VELOCITY[] = { 0.0015, 0.0005, 0, 0.00077, 50 };
     // constexpr double PID_VELOCITY_TOLERANCE = 0;
     constexpr double PIDF_HEADING[] = { 0, 0, 0 };
   };
@@ -107,7 +107,7 @@ namespace Constants
     constexpr int SPROCKET_COUNT_MM = 12;
     constexpr double DIST_PER_SPROCKET_REV_MM = SPROCKET_COUNT_MM * SPROCKET_PITCH_MM;
     constexpr double DIST_PER_SPROCKET_REV_M = DIST_PER_SPROCKET_REV_MM / 1000.0f;
-    constexpr double MAX_M_PER_S = 0.5;
+    constexpr double MAX_M_PER_S = 0.4;
     constexpr double MAX_DEG_PER_S = MAX_M_PER_S / DIST_PER_SPROCKET_REV_M * 360;
   }
 

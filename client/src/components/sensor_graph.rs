@@ -7,31 +7,80 @@ use super::recording_panel::SensorEntry;
 const VIEW_W: f64 = 1000.0;
 const VIEW_H: f64 = 400.0;
 
+/// Which Y axis a series is scaled against.
+#[derive(Clone, Copy, PartialEq)]
+enum Axis {
+  /// Left axis, auto-scaled and always including 0 (velocities).
+  Primary,
+  /// Right axis, auto-scaled to its own data only (voltage).
+  Secondary,
+}
+
 /// One plottable value of a `SensorEntry`.
 #[derive(Clone, Copy)]
 struct Series {
   label: &'static str,
   color: &'static str,
   get: fn(&SensorEntry) -> f32,
+  axis: Axis,
 }
 
-const SERIES: [Series; 3] = [
+const SERIES: [Series; 4] = [
   Series {
     label: "Left (m/s)",
     color: "#60a5fa",
     get: |e| e.left_velocity,
+    axis: Axis::Primary,
   },
   Series {
     label: "Right (m/s)",
     color: "#f472b6",
     get: |e| e.right_velocity,
+    axis: Axis::Primary,
   },
   Series {
     label: "IMU (rad/s)",
     color: "#facc15",
     get: |e| e.imu_rad_per_s,
+    axis: Axis::Primary,
+  },
+  Series {
+    label: "Voltage (V)",
+    color: "#4ade80",
+    get: |e| e.voltage,
+    axis: Axis::Secondary,
   },
 ];
+
+/// Min/max of the visible series on `axis` over `window`, padded by 5%.
+/// `include_zero` keeps 0 in range (so velocity plots stay anchored).
+fn axis_range(window: &[SensorEntry], vis: &[bool], axis: Axis, include_zero: bool) -> Option<(f64, f64)> {
+  let (mut lo, mut hi) = if include_zero { (0.0_f64, 0.0_f64) } else { (f64::INFINITY, f64::NEG_INFINITY) };
+  let mut any = false;
+  for (s, _) in SERIES.iter().zip(vis).filter(|(s, v)| **v && s.axis == axis) {
+    any = true;
+    for e in window {
+      let v = (s.get)(e) as f64;
+      if v.is_finite() {
+        lo = lo.min(v);
+        hi = hi.max(v);
+      }
+    }
+  }
+  if !any {
+    return None;
+  }
+  if !lo.is_finite() || !hi.is_finite() {
+    (lo, hi) = (0.0, 0.0);
+  }
+  if hi - lo < 1e-6 {
+    let grow = if include_zero { 1.0 } else { 0.5 };
+    hi += grow;
+    lo -= grow;
+  }
+  let pad = (hi - lo) * 0.05;
+  Some((lo - pad, hi + pad))
+}
 
 #[component]
 pub fn SensorGraph(entries: Signal<Vec<SensorEntry>>, #[props(default)] class: String) -> Element {
@@ -56,24 +105,11 @@ pub fn SensorGraph(entries: Signal<Vec<SensorEntry>>, #[props(default)] class: S
       .map_or(0, |i| i + 1);
     let window: Vec<SensorEntry> = entries[first_idx..].to_vec();
 
-    // Auto-scale Y over visible series, always including 0.
+    // Left axis always includes 0; right axis (voltage) fits its own data so sag is visible.
     let vis = visible();
-    let (mut lo, mut hi) = (0.0_f64, 0.0_f64);
-    for (s, _) in SERIES.iter().zip(vis).filter(|(_, v)| *v) {
-      for e in &window {
-        let v = (s.get)(e) as f64;
-        if v.is_finite() {
-          lo = lo.min(v);
-          hi = hi.max(v);
-        }
-      }
-    }
-    if hi - lo < 1e-6 {
-      hi += 1.0;
-      lo -= 1.0;
-    }
-    let pad = (hi - lo) * 0.05;
-    Some((window, start, end, lo - pad, hi + pad))
+    let (lo, hi) = axis_range(&window, &vis, Axis::Primary, true).unwrap_or((-1.0, 1.0));
+    let secondary = axis_range(&window, &vis, Axis::Secondary, false);
+    Some((window, start, end, lo, hi, secondary))
   });
 
   let plot = plot();
@@ -127,9 +163,15 @@ pub fn SensorGraph(entries: Signal<Vec<SensorEntry>>, #[props(default)] class: S
               "No data"
             }
           },
-          Some((window, start, end, lo, hi)) => {
+          Some((window, start, end, lo, hi, secondary)) => {
             let x = move |t: u64| (t as f64 - start) / (end - start) * VIEW_W;
             let y = move |v: f64| VIEW_H - (v - lo) / (hi - lo) * VIEW_H;
+            let (lo2, hi2) = secondary.unwrap_or((lo, hi));
+            let y2 = move |v: f64| VIEW_H - (v - lo2) / (hi2 - lo2) * VIEW_H;
+            let y_for = move |axis: Axis, v: f64| match axis {
+              Axis::Primary => y(v),
+              Axis::Secondary => y2(v),
+            };
             let zero_y = y(0.0);
             let vis = visible();
             rsx! {
@@ -168,7 +210,7 @@ pub fn SensorGraph(entries: Signal<Vec<SensorEntry>>, #[props(default)] class: S
                         vector_effect: "non-scaling-stroke",
                         points: window
                           .iter()
-                          .map(|e| format!("{:.1},{:.1}", x(e.t_ms), y((s.get)(e) as f64)))
+                          .map(|e| format!("{:.1},{:.1}", x(e.t_ms), y_for(s.axis, (s.get)(e) as f64)))
                           .collect::<Vec<_>>()
                           .join(" "),
                       }
@@ -180,6 +222,16 @@ pub fn SensorGraph(entries: Signal<Vec<SensorEntry>>, #[props(default)] class: S
                   class: "flex flex-row justify-between select-none",
                   p { "{start.max(0.0) / 1000.0:.1}s" }
                   p { "{end / 1000.0:.1}s" }
+                }
+              }
+              // Right Y axis labels (voltage), only when a secondary series is shown
+              if secondary.is_some() {
+                div {
+                  class: "flex flex-col justify-between items-start select-none",
+                  color: SERIES.iter().find(|s| s.axis == Axis::Secondary).map(|s| s.color),
+                  p { "{hi2:.2}" }
+                  p { "{(hi2 + lo2) / 2.0:.2}" }
+                  p { "{lo2:.2}" }
                 }
               }
             }
