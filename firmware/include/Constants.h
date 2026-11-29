@@ -82,23 +82,13 @@ namespace Constants
     const int MAX_PWM = powf(2, RESOLUTION_BITS) - 1;
     constexpr float MIN_MOTOR_DUTY_CYCLE_MAG = 0.27;
     constexpr float TELEOP_MOTOR_DUTY_CYCLE_MULTIPLIER = 1;
-    constexpr float TELEOP_MOTOR_TURN_MULTIPLIER = 0.75;
+    constexpr float MOTOR_TURN_MULTIPLIER = 0.75;
     constexpr double TELEOP_MOTOR_DUTY_CYCLE_ACCEL_S = 1.5;
 
     constexpr double MOTOR_REDUCTION = 1.0 / 30.0; // How much output rotation per motor rotation
     constexpr uint16_t PULSES_PER_ROT = 11;
     constexpr uint16_t COUNTS_PER_ROT = PULSES_PER_ROT * 4;
     constexpr unsigned long VELOCITY_WINDOW_MS = 30;
-
-    constexpr double PIDF_LEFT_POSITION[] = { 0.0014, 0, 0.00001 };
-    constexpr double PIDF_RIGHT_POSITION[] = { 0.0014, 0, 0.00001 };
-    constexpr double PIDF_POSITION_TOLERANCE = 10;
-
-    constexpr double PIDF_LEFT_VELOCITY[] = { 0.0015, 0.0005, 0, 0.00077, 50 };
-    constexpr double PIDF_RIGHT_VELOCITY[] = { 0.0015, 0.0005, 0, 0.00077, 50 };
-    // constexpr double PID_VELOCITY_TOLERANCE = 0;
-    constexpr double PIDF_HEADING[] = { 0.6, 0, 0, 0, 50 };
-    constexpr double PIDF_HEADING_TOLERANCE = 5 * PI / 180.0;
   };
 
   namespace ChassisConstants
@@ -110,6 +100,17 @@ namespace Constants
     constexpr double DIST_PER_SPROCKET_REV_M = DIST_PER_SPROCKET_REV_MM / 1000.0f;
     constexpr double MAX_M_PER_S = 0.4;
     constexpr double MAX_DEG_PER_S = MAX_M_PER_S / DIST_PER_SPROCKET_REV_M * 360;
+
+    constexpr double PIDF_LEFT_DEG[] = { 0.0015, 0, 0 };
+    constexpr double PIDF_RIGHT_DEG[] = { 0.0015, 0, 0 };
+    // const double PIDF_DEG_TOLERANCE = (10.0 / 360.0) * DIST_PER_SPROCKET_REV_M;
+    constexpr double PIDF_DEG_TOLERANCE = (0.1 / DIST_PER_SPROCKET_REV_M) * 360.0;
+
+    constexpr double PIDF_LEFT_DEG_S[] = { 0.0015, 0.0005, 0, 0.00077, 50 };
+    constexpr double PIDF_RIGHT_DEG_S[] = { 0.0015, 0.0005, 0, 0.00077, 50 };
+    // constexpr double PID_VELOCITY_TOLERANCE = 0;
+    constexpr double PIDF_HEADING_RAD[] = { 1.55, 2, 0.08, 0, 0.3 };
+    constexpr double PIDF_HEADING_TOLERANCE = 1 * DEG_TO_RAD;
 
     namespace HeadingFilterConstants
     {
@@ -167,14 +168,14 @@ namespace Constants
     constexpr uint16_t CAMERA_PID = OV3660_PID;
 
     // Clock constexprants
-    constexpr uint32_t XCLK_FREQ = 20000000;
+    constexpr uint32_t XCLK_FREQ = 10000000;
     constexpr ledc_channel_t LEDC_CHANNEL = LEDC_CHANNEL_0;
     constexpr ledc_timer_t LEDC_TIMER = LEDC_TIMER_0;
 
     // Image constexprants
     constexpr pixformat_t FORMAT = PIXFORMAT_JPEG;
     constexpr framesize_t FRAME_SIZE = FRAMESIZE_QVGA;
-    constexpr int OUTPUT_QUALITY = 20; // 0-63, lower = higher quality
+    constexpr int OUTPUT_QUALITY = 12; // 0-63, lower = higher quality
     constexpr int FRAME_BUFFER_COUNT = 2;
     constexpr camera_fb_location_t FRAME_BUFFER_LOCATION = CAMERA_FB_IN_PSRAM;
     constexpr camera_grab_mode_t GRAB_MODE = CAMERA_GRAB_LATEST;

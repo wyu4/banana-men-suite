@@ -56,6 +56,11 @@ double SensorRegistry::get_filtered_heading() {
   return heading_filter->get_estimated_heading();
 }
 
+double SensorRegistry::get_filtered_heading_rate() {
+  if (!heading_filter) return 0;
+  return heading_filter->get_estimated_heading_rate();
+}
+
 void SensorRegistry::update_filtered_heading() {
   if (!heading_filter);
   heading_filter->update(

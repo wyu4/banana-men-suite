@@ -28,7 +28,7 @@ pub fn CameraPanel(#[props(default)] class: String) -> Element {
     use_memo(move || format!("http://{}:{}", (metadata.ip)(), (metadata.stream_port)()));
 
   use_resource(move || async move {
-    return;
+    // return;
     if connection() != ConnectionStatus::Connected {
       stream_state.set(StreamState::StreamUnavailable);
       return;

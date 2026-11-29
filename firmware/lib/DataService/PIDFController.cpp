@@ -18,6 +18,7 @@ PIDFController::PIDFController(double p, double i, double d) : PIDFController(p,
 void PIDFController::set_setpoint(double s, double tol) {
   setpoint = s;
   tolerance = tol;
+  at_setpoint = tolerance > 0 && abs(s - position) <= tolerance;
 }
 
 void PIDFController::set_setpoint(double s) { set_setpoint(s, 0); }
@@ -38,7 +39,8 @@ void PIDFController::update(double measured) {
   if (dt_s <= 0) return;
   last_update_micros = now;
 
-  if (tolerance > 0 && abs(error) <= tolerance) {
+  at_setpoint = tolerance > 0 && abs(error) <= tolerance;
+  if (at_setpoint) {
     last_position = position;
     feedback = error_sum * i + f_term;
     return;
@@ -63,4 +65,8 @@ double PIDFController::get_feedback() {
 
 void PIDFController::reset_sum() {
   error_sum = 0;
+}
+
+bool PIDFController::is_at_setpoint() {
+  return at_setpoint;
 }

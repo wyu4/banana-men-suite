@@ -22,7 +22,7 @@ void setup()
   Serial.begin(115200);
   Serial.println("==========================================");
 
-  // Sensor::Camera::init();
+  Sensor::Camera::init();
   NetworkService::start();
 
   Logger.printf("Command Scheduler's buffer consumed %zu bytes of space.\n", scheduler->get_byte_size());

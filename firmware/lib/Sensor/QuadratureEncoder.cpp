@@ -59,3 +59,11 @@ double QuadratureEncoder::read_deg_per_sec() {
 double QuadratureEncoder::read_rad_per_sec() {
   return read_deg_per_sec() * DEG_TO_RAD;
 }
+
+double QuadratureEncoder::read_m() {
+  return read_rotations() * ChassisConstants::DIST_PER_SPROCKET_REV_M;
+}
+
+double QuadratureEncoder::read_m_per_s() {
+  return read_rotations_per_sec() * ChassisConstants::DIST_PER_SPROCKET_REV_M;
+}

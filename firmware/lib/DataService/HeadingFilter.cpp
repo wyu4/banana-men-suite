@@ -64,10 +64,15 @@ void HeadingFilter::update(double velocity_left_m_s, double velocity_right_m_s, 
   gyro_bias_estimate += trust * (bias - gyro_bias_estimate);
   gyro_bias_distrust *= (1 - trust);
 
-  estimated_rad_s = gyro_rad_s - gyro_bias_estimate;
-  increase(&estimated_heading, estimated_rad_s * dt_s);
+  double new_rate = gyro_rad_s - gyro_bias_estimate;
+  estimated_rad_s = new_rate;
+  increase(&estimated_heading, new_rate * dt_s);
 }
 
 double HeadingFilter::get_estimated_heading() {
   return estimated_heading.load();
+}
+
+double HeadingFilter::get_estimated_heading_rate() {
+  return estimated_rad_s.load();
 }

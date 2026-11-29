@@ -25,7 +25,7 @@ struct Series {
   axis: Axis,
 }
 
-const SERIES: [Series; 4] = [
+const SERIES: [Series; 5] = [
   Series {
     label: "Left (m/s)",
     color: "#60a5fa",
@@ -42,6 +42,12 @@ const SERIES: [Series; 4] = [
     label: "IMU (rad/s)",
     color: "#facc15",
     get: |e| e.imu_rad_per_s,
+    axis: Axis::Primary,
+  },
+  Series {
+    label: "Heading (deg)",
+    color: "#c084fc",
+    get: |e| e.heading_rad.to_degrees(),
     axis: Axis::Primary,
   },
   Series {

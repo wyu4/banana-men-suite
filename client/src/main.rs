@@ -220,9 +220,9 @@ fn App() -> Element {
         estopped.set(true);
         movement_metadata.reset();
       }
-      if phase() == Phase::Auto {
-        phase.set(Phase::Idle);
-      }
+      // if phase() == Phase::Auto {
+      //   phase.set(Phase::Idle);
+      // }
       enabled.set(false);
     }
   });

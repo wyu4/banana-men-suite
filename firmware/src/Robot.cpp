@@ -39,6 +39,7 @@ void Robot::disable_init() {
 void Robot::autonomous_init() {
   auto sch = CommandScheduler::get_default();
   sch->unschedule_all();
+  sch->schedule(ChassisBuilder::build_auto());
 };
 
 void Robot::autonomous_periodic() {};

@@ -34,34 +34,106 @@ static Motor::Controller right_controller(
   MotorConstants::RIGHT_INVERTED
 );
 
-static DataService::PIDFController left_pid_deg(MotorConstants::PIDF_LEFT_POSITION[0], MotorConstants::PIDF_LEFT_POSITION[1], MotorConstants::PIDF_LEFT_POSITION[2]);
-static DataService::PIDFController right_pid_deg(MotorConstants::PIDF_RIGHT_POSITION[0], MotorConstants::PIDF_RIGHT_POSITION[1], MotorConstants::PIDF_RIGHT_POSITION[2]);
+static DataService::PIDFController left_pid_deg(ChassisConstants::PIDF_LEFT_DEG[0], ChassisConstants::PIDF_LEFT_DEG[1], ChassisConstants::PIDF_LEFT_DEG[2]);
+static DataService::PIDFController right_pid_deg(ChassisConstants::PIDF_RIGHT_DEG[0], ChassisConstants::PIDF_RIGHT_DEG[1], ChassisConstants::PIDF_RIGHT_DEG[2]);
 
 static DataService::PIDFController left_pid_deg_s(
-  MotorConstants::PIDF_LEFT_VELOCITY[0],
-  MotorConstants::PIDF_LEFT_VELOCITY[1],
-  MotorConstants::PIDF_LEFT_VELOCITY[2],
-  MotorConstants::PIDF_LEFT_VELOCITY[3],
-  MotorConstants::PIDF_LEFT_VELOCITY[4]
+  ChassisConstants::PIDF_LEFT_DEG_S[0],
+  ChassisConstants::PIDF_LEFT_DEG_S[1],
+  ChassisConstants::PIDF_LEFT_DEG_S[2],
+  ChassisConstants::PIDF_LEFT_DEG_S[3],
+  ChassisConstants::PIDF_LEFT_DEG_S[4]
 );
 static DataService::PIDFController right_pid_deg_s(
-  MotorConstants::PIDF_RIGHT_VELOCITY[0],
-  MotorConstants::PIDF_RIGHT_VELOCITY[1],
-  MotorConstants::PIDF_RIGHT_VELOCITY[2],
-  MotorConstants::PIDF_RIGHT_VELOCITY[3],
-  MotorConstants::PIDF_RIGHT_VELOCITY[4]
+  ChassisConstants::PIDF_RIGHT_DEG_S[0],
+  ChassisConstants::PIDF_RIGHT_DEG_S[1],
+  ChassisConstants::PIDF_RIGHT_DEG_S[2],
+  ChassisConstants::PIDF_RIGHT_DEG_S[3],
+  ChassisConstants::PIDF_RIGHT_DEG_S[4]
 );
 
-static DataService::PIDFController pid_heading_deg(
-  MotorConstants::PIDF_HEADING[0],
-  MotorConstants::PIDF_HEADING[1],
-  MotorConstants::PIDF_HEADING[2],
-  MotorConstants::PIDF_HEADING[3],
-  MotorConstants::PIDF_HEADING[4]
+static DataService::PIDFController heading_pid_rad(
+  ChassisConstants::PIDF_HEADING_RAD[0],
+  ChassisConstants::PIDF_HEADING_RAD[1],
+  ChassisConstants::PIDF_HEADING_RAD[2],
+  ChassisConstants::PIDF_HEADING_RAD[3],
+  ChassisConstants::PIDF_HEADING_RAD[4]
 );
 
 static DataService::VelocityController left_teleop_rate_limiter(MotorConstants::TELEOP_MOTOR_DUTY_CYCLE_ACCEL_S);
 static DataService::VelocityController right_teleop_rate_limiter(MotorConstants::TELEOP_MOTOR_DUTY_CYCLE_ACCEL_S);
+
+namespace AutoBuilder {
+  Command* build_move_m(double m) {
+    return new Command(
+      [m]() {
+        double left_goal = (left_encoder->read_m() + m) / ChassisConstants::DIST_PER_SPROCKET_REV_M * 360.0;
+        double right_goal = (right_encoder->read_m() + m) / ChassisConstants::DIST_PER_SPROCKET_REV_M * 360.0;
+
+        left_pid_deg.reset_sum();
+        right_pid_deg.reset_sum();
+
+        left_pid_deg.set_setpoint(left_goal, ChassisConstants::PIDF_DEG_TOLERANCE);
+        right_pid_deg.set_setpoint(right_goal, ChassisConstants::PIDF_DEG_TOLERANCE);
+      },
+      []() {
+        left_teleop_rate_limiter.set_goal(constrain(left_pid_deg.get_feedback(), -1, 1));
+        right_teleop_rate_limiter.set_goal(constrain(right_pid_deg.get_feedback(), -1, 1));
+        left_controller.setPWM(left_teleop_rate_limiter.get_position());
+        right_controller.setPWM(right_teleop_rate_limiter.get_position());
+      },
+      []() {
+        return left_pid_deg.is_at_setpoint() && right_pid_deg.is_at_setpoint() && left_encoder->read_m_per_s() == 0 && right_encoder->read_m_per_s() == 0;
+      },
+      [](bool _) {
+        // if (interrupted) {
+        //   left_teleop_rate_limiter.reset();
+        //   right_teleop_rate_limiter.reset();
+        //   left_controller.cancel();
+        //   right_controller.cancel();
+        // }
+        left_teleop_rate_limiter.reset();
+        right_teleop_rate_limiter.reset();
+        left_controller.cancel();
+        right_controller.cancel();
+      }
+    );
+  };
+
+  Command* build_turn_to_deg(double deg, bool increment) {
+    double rad = deg * DEG_TO_RAD;
+    return new Command(
+      [rad, increment]() {
+        double goal = rad;
+        if (increment) {
+          goal = SensorRegistry::get_filtered_heading() + rad;
+        }
+        heading_pid_rad.reset_sum();
+        heading_pid_rad.set_setpoint(goal, ChassisConstants::PIDF_HEADING_TOLERANCE);
+      },
+      []() {
+        left_teleop_rate_limiter.set_goal(constrain(-heading_pid_rad.get_feedback(), -1, 1) * MotorConstants::MOTOR_TURN_MULTIPLIER);
+        right_teleop_rate_limiter.set_goal(constrain(heading_pid_rad.get_feedback(), -1, 1) * MotorConstants::MOTOR_TURN_MULTIPLIER);
+
+        left_controller.setPWM(left_teleop_rate_limiter.get_position());
+        right_controller.setPWM(right_teleop_rate_limiter.get_position());
+      },
+      []() {
+        return heading_pid_rad.is_at_setpoint() && fabs(SensorRegistry::get_filtered_heading_rate()) < 0.1;
+      },
+      [](bool _) {
+        // if (interrupted) {
+
+        // }
+        left_teleop_rate_limiter.reset();
+        right_teleop_rate_limiter.reset();
+        left_controller.cancel();
+        right_controller.cancel();
+      }
+
+    );
+  }
+};
 
 static ParallelCommandGroup* periodic_cmd = new ParallelCommandGroup(
   "Chassis/Periodic", {
@@ -95,7 +167,7 @@ static ParallelCommandGroup* periodic_cmd = new ParallelCommandGroup(
       left_teleop_rate_limiter.update();
       right_teleop_rate_limiter.update();
       SensorRegistry::update_filtered_heading();
-      pid_heading_deg.update(SensorRegistry::get_filtered_heading());
+      heading_pid_rad.update(SensorRegistry::get_filtered_heading());
     },
     []() {return false;},
     NULL
@@ -108,7 +180,7 @@ static Command* teleop_duty_cmd = new Command("Motor_Encoder/Teleop",
   NULL,
   []() {
 
-    float x = RobotState::get_robot_x() * MotorConstants::TELEOP_MOTOR_TURN_MULTIPLIER;
+    float x = RobotState::get_robot_x() * MotorConstants::MOTOR_TURN_MULTIPLIER;
     float y = RobotState::get_robot_y();
 
     // Logger.printf("Received xy[%d][%d]\n", x, y);
@@ -122,7 +194,7 @@ static Command* teleop_duty_cmd = new Command("Motor_Encoder/Teleop",
     right_pid_deg.set_setpoint(right_encoder->read_deg());
     left_pid_deg_s.set_setpoint(left_encoder->read_deg_per_sec());
     right_pid_deg_s.set_setpoint(right_encoder->read_deg_per_sec());
-    pid_heading_deg.set_setpoint(SensorRegistry::get_filtered_heading(), MotorConstants::PIDF_HEADING_TOLERANCE);
+    heading_pid_rad.set_setpoint(SensorRegistry::get_filtered_heading(), ChassisConstants::PIDF_HEADING_TOLERANCE);
 
   },
   []() {return false;},
@@ -138,7 +210,7 @@ static Command* teleop_duty_cmd = new Command("Motor_Encoder/Teleop",
 static Command* teleop_pid_cmd = new Command("Motor_Encoder/Teleop",
   NULL,
   []() {
-    float x = RobotState::get_robot_x() * MotorConstants::TELEOP_MOTOR_TURN_MULTIPLIER;
+    float x = RobotState::get_robot_x() * MotorConstants::MOTOR_TURN_MULTIPLIER;
     float y = RobotState::get_robot_y();
 
     // Logger.printf("Received xy[%d][%d]\n", x, y);
@@ -157,7 +229,7 @@ static Command* teleop_pid_cmd = new Command("Motor_Encoder/Teleop",
 
     left_pid_deg.set_setpoint(left_encoder->read_deg());
     right_pid_deg.set_setpoint(right_encoder->read_deg());
-    pid_heading_deg.set_setpoint(SensorRegistry::get_filtered_heading(), MotorConstants::PIDF_HEADING_TOLERANCE);
+    heading_pid_rad.set_setpoint(SensorRegistry::get_filtered_heading(), ChassisConstants::PIDF_HEADING_TOLERANCE);
   },
   []() {return false;},
   [](bool _) {
@@ -167,29 +239,6 @@ static Command* teleop_pid_cmd = new Command("Motor_Encoder/Teleop",
     right_teleop_rate_limiter.reset();
   });
 
-static Command* test_rot_cmd = new Command("Chassis/Test_rot_PID",
-  NULL,
-  []() {
-    pid_heading_deg.set_setpoint(0, MotorConstants::PIDF_HEADING_TOLERANCE);
-
-    left_teleop_rate_limiter.set_goal(-pid_heading_deg.get_feedback());
-    right_teleop_rate_limiter.set_goal(pid_heading_deg.get_feedback());
-
-    left_controller.setPWM(left_teleop_rate_limiter.get_position());
-    right_controller.setPWM(right_teleop_rate_limiter.get_position());
-  },
-  []() {
-    return false;
-  },
-  [](bool _) {
-    left_controller.cancel();
-    right_controller.cancel();
-    left_teleop_rate_limiter.reset();
-    right_teleop_rate_limiter.reset();
-  }
-
-);
-
 static InstantCommand* disable_cmd = new InstantCommand("Motor_Encoder/Disable",
   []() {
     left_controller.cancel();
@@ -198,13 +247,41 @@ static InstantCommand* disable_cmd = new InstantCommand("Motor_Encoder/Disable",
     right_pid_deg_s.set_setpoint(0);
     left_pid_deg_s.reset_sum();
     right_pid_deg_s.reset_sum();
+    left_teleop_rate_limiter.reset();
+    right_teleop_rate_limiter.reset();
+  }
+);
+
+static Command* test_rot_cmd = new SequentialCommandGroup(
+  {
+    AutoBuilder::build_turn_to_deg(0, false),
+    new WaitCommand(500),
+    AutoBuilder::build_turn_to_deg(9, false),
+    new WaitCommand(500),
+    AutoBuilder::build_turn_to_deg(180, false),
+    new WaitCommand(500),
+    AutoBuilder::build_turn_to_deg(270, false),
+    new WaitCommand(500),
+    AutoBuilder::build_turn_to_deg(360, false),
+    new WaitCommand(500),
+    AutoBuilder::build_turn_to_deg(0, false),
+    disable_cmd
+  }
+);
+
+static Command* test_m_cmd = new SequentialCommandGroup(
+  {
+  AutoBuilder::build_move_m(1),
+  new WaitCommand(500),
+  AutoBuilder::build_move_m(-1),
+  disable_cmd
   }
 );
 
 static PrintCommand* no_cmd = new PrintCommand("No Configured Command.");
 
 Command* ChassisBuilder::build_idle() {
-  return test_rot_cmd;
+  return test_m_cmd;
 }
 
 Command* ChassisBuilder::build_periodic() {
@@ -216,4 +293,26 @@ Command* ChassisBuilder::build_teleop() {
 
 Command* ChassisBuilder::build_disabled() {
   return disable_cmd;
+}
+
+Command* auto_cmd = new SequentialCommandGroup("Chassis/Auto", {
+  AutoBuilder::build_move_m(2.83 + 0.45),
+  AutoBuilder::build_turn_to_deg(-90, false),
+  AutoBuilder::build_move_m(1.97),
+  AutoBuilder::build_turn_to_deg(0, false),
+  AutoBuilder::build_move_m(5.5 + 0.45 + 0.45),
+  AutoBuilder::build_turn_to_deg(90, false),
+  AutoBuilder::build_move_m(1.72),
+  AutoBuilder::build_turn_to_deg(0, false),
+  AutoBuilder::build_move_m(0.79 + 0.45 + 0.45),
+  AutoBuilder::build_turn_to_deg(-90, false),
+  AutoBuilder::build_move_m(3.57 + 0.45),
+  AutoBuilder::build_turn_to_deg(-180, false),
+  AutoBuilder::build_move_m(6.14 - 0.45 - 0.45),
+  disable_cmd
+  }, false
+);
+
+Command* ChassisBuilder::build_auto() {
+  return auto_cmd;
 }

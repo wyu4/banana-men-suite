@@ -20,6 +20,7 @@ namespace DataService {
     void update(double velocity_left_m_s, double velocity_right_m_s, double gyro_rad_s);
 
     double get_estimated_heading();
+    double get_estimated_heading_rate();
 
   private:
     const double GYRO_NOISE_VAR;
@@ -31,7 +32,7 @@ namespace DataService {
     unsigned long last_micros = 0;
     double gyro_bias_estimate = 0;
     double gyro_bias_distrust = 0.0001;
-    double estimated_rad_s = 0;
+    std::atomic<double> estimated_rad_s{ 0 };
     std::atomic<double> estimated_heading{ 0 };
   };
 
@@ -44,6 +45,7 @@ namespace DataService {
     void update(double p);
     double get_feedback();
     void reset_sum();
+    bool is_at_setpoint();
 
   private:
     double position = 0;
@@ -57,6 +59,7 @@ namespace DataService {
     double i = 0;
     double d = 0;
     double f = 0;
+    bool at_setpoint = false;
     unsigned long last_update_micros = 0;
   };
 

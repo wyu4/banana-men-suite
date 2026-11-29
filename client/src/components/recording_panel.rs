@@ -21,13 +21,14 @@ fn write_data(file_path: &str, entries: Vec<SensorEntry>) {
   let mut wtr = Writer::from_path(file_path).unwrap();
 
   // Write header and data rows
-  let _ = wtr.write_record(&["Seconds", "left_v", "right_v", "imu_v", "voltage"]);
+  let _ = wtr.write_record(&["Seconds", "left_v", "right_v", "imu_v", "heading_rad", "voltage"]);
   entries.iter().for_each(|entry: &SensorEntry| {
     let _ = wtr.write_record(&[
       (entry.t_ms as f64 / 1000_f64).to_string(),
       entry.left_velocity.to_string(),
       entry.right_velocity.to_string(),
       entry.imu_rad_per_s.to_string(),
+      entry.heading_rad.to_string(),
       entry.voltage.to_string(),
     ]);
   });
@@ -44,6 +45,7 @@ pub(crate) struct SensorEntry {
   pub left_velocity: f32,
   pub right_velocity: f32,
   pub imu_rad_per_s: f32,
+  pub heading_rad: f32,
   pub voltage: f32,
 }
 
@@ -53,6 +55,7 @@ impl SensorEntry {
     left_velocity: f32,
     right_velocity: f32,
     imu_rad_per_s: f32,
+    heading_rad: f32,
     voltage: f32,
   ) -> Self {
     Self {
@@ -60,6 +63,7 @@ impl SensorEntry {
       left_velocity: left_velocity,
       right_velocity: right_velocity,
       imu_rad_per_s: imu_rad_per_s,
+      heading_rad: heading_rad,
       voltage: voltage,
     }
   }
@@ -102,6 +106,7 @@ pub fn RecordingPanel(#[props(default)] class: String) -> Element {
       *meta.left_m_per_s.peek(),
       *meta.right_m_per_s.peek(),
       *meta.imu_rad_per_s.peek(),
+      *meta.filtered_heading_rad.peek(),
       *meta.voltage.peek(),
     ));
     // println!("Logged!")
@@ -128,7 +133,7 @@ pub fn RecordingPanel(#[props(default)] class: String) -> Element {
           div {
             class: "recording flex-1 min-h-0 overflow-y-auto overflow-x-clip tabular-nums",
             div {
-              class: "select-none grid grid-cols-5 text-center font-bold text-xs divide-txt-muted/50 divide-x sticky top-0 bg-base",
+              class: "select-none grid grid-cols-6 text-center font-bold text-xs divide-txt-muted/50 divide-x sticky top-0 bg-base",
               p {
                 "Timestamp"
               }
@@ -142,6 +147,9 @@ pub fn RecordingPanel(#[props(default)] class: String) -> Element {
                 "IMU (rad/s)"
               }
               p {
+                "Heading (rad)"
+              }
+              p {
                 "Voltage (V)"
               }
             }
@@ -152,6 +160,7 @@ pub fn RecordingPanel(#[props(default)] class: String) -> Element {
                   left_velocity: log.left_velocity.clone(),
                   right_velocity: log.right_velocity.clone(),
                   imu_rad_per_s: log.imu_rad_per_s.clone(),
+                  heading_rad: log.heading_rad,
                   voltage: log.voltage,
                   dark: i % 2 == 0
                 }
@@ -212,13 +221,14 @@ fn Entry(
   left_velocity: f32,
   right_velocity: f32,
   imu_rad_per_s: f32,
+  heading_rad: f32,
   voltage: f32,
   dark: bool,
 ) -> Element {
   let bg = if dark { "bg-black/25" } else { "bg-black/10" };
   rsx! {
     div {
-      class: "grid grid-cols-5 text-center text-xs divide-txt-muted/50 divide-x {bg}",
+      class: "grid grid-cols-6 text-center text-xs divide-txt-muted/50 divide-x {bg}",
       // background_color: bg,
       p {
         {format_duration_ms(t_ms)}
@@ -231,6 +241,9 @@ fn Entry(
       }
       p {
         "{imu_rad_per_s}"
+      }
+      p {
+        "{heading_rad}"
       }
       p {
         "{voltage}"

@@ -28,6 +28,9 @@ namespace Sensor
     double read_deg_per_sec();
     double read_rad_per_sec();
 
+    double read_m();
+    double read_m_per_s();
+
   private:
     const uint8_t ch_a;
     const uint8_t ch_b;
@@ -68,5 +71,6 @@ namespace SensorRegistry {
   bool imu_is_registered();
   void initialize_heading_filter();
   double get_filtered_heading();
+  double get_filtered_heading_rate();
   void update_filtered_heading();
 }
