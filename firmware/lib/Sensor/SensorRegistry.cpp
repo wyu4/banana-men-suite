@@ -1,10 +1,14 @@
 #include "Sensor.h"
+#include "DataService.h"
+#include "Constants.h"
 
 using namespace Sensor;
+using namespace Constants::ChassisConstants;
 
 static QuadratureEncoder* left_encoder = nullptr;
 static QuadratureEncoder* right_encoder = nullptr;
 static std::atomic<bool> imu_registered{ false };
+static DataService::HeadingFilter* heading_filter = nullptr;
 
 QuadratureEncoder* SensorRegistry::get_left_encoder() {
   return left_encoder;
@@ -28,4 +32,16 @@ bool SensorRegistry::imu_is_registered() {
 
 void SensorRegistry::register_imu() {
   imu_registered = true;
+}
+
+void SensorRegistry::initialize_heading_filter() {
+  heading_filter = new DataService::HeadingFilter(
+    HeadingFilterConstants::R_GYRO,
+    HeadingFilterConstants::R_DIFF_BASE,
+    HeadingFilterConstants::K_ENC,
+    HeadingFilterConstants::Q_BIAS,
+    HeadingFilterConstants::V_STOP,
+    HeadingFilterConstants::W_EFF
+  );
+  heading_filter->setup(IMU::get_init_bias(), );
 }

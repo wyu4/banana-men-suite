@@ -22,6 +22,11 @@ namespace MotorBuilder {
   InstantCommand* build_disable();
 }
 
+// namespace ChassisBuilder {
+//   Command* build_teleop();
+//   Command* build_idle();
+// }
+
 namespace StatusLightBuilder {
   SequentialCommandGroup* build_disabled();
   SequentialCommandGroup* build_enabled();

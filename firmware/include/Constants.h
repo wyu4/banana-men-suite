@@ -109,6 +109,16 @@ namespace Constants
     constexpr double DIST_PER_SPROCKET_REV_M = DIST_PER_SPROCKET_REV_MM / 1000.0f;
     constexpr double MAX_M_PER_S = 0.4;
     constexpr double MAX_DEG_PER_S = MAX_M_PER_S / DIST_PER_SPROCKET_REV_M * 360;
+
+    namespace HeadingFilterConstants
+    {
+      const float R_GYRO = 2.54595e-07;
+      const float R_DIFF_BASE = 1.07435e-06;
+      const float K_ENC = 0.00439552;
+      const float Q_BIAS = 3.26213e-10;
+      const float V_STOP = 0.01;
+      const float W_EFF = 0.256461;
+    }
   }
 
   namespace NetworkConstants

@@ -2,7 +2,10 @@ use csv::Writer;
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{Disc, SaveAll, SquarePause, Trash, X};
 
-use crate::{components::{sensor_graph::SensorGraph, ControlPanel}, AppContext, BoardMetadata, ConnectionStatus};
+use crate::{
+  components::{sensor_graph::SensorGraph, ControlPanel},
+  AppContext, BoardMetadata, ConnectionStatus,
+};
 
 const MAX_RENDERED_ENTRIES: usize = 10000;
 
@@ -45,7 +48,13 @@ pub(crate) struct SensorEntry {
 }
 
 impl SensorEntry {
-  fn new(t_ms: u64, left_velocity: f32, right_velocity: f32, imu_rad_per_s: f32, voltage: f32) -> Self {
+  fn new(
+    t_ms: u64,
+    left_velocity: f32,
+    right_velocity: f32,
+    imu_rad_per_s: f32,
+    voltage: f32,
+  ) -> Self {
     Self {
       t_ms: t_ms,
       left_velocity: left_velocity,
@@ -95,7 +104,7 @@ pub fn RecordingPanel(#[props(default)] class: String) -> Element {
       *meta.imu_rad_per_s.peek(),
       *meta.voltage.peek(),
     ));
-    println!("Logged!")
+    // println!("Logged!")
   });
 
   rsx! {

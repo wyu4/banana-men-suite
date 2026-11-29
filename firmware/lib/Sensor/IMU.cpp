@@ -92,3 +92,7 @@ float IMU::get_yaw_rad() {
 float IMU::get_yaw_rad_per_s() {
   return yaw_rate_rad_s.load();
 }
+
+float IMU::get_init_bias() {
+  return bias;
+}

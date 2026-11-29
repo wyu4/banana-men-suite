@@ -4,12 +4,12 @@ namespace DataService {
 
   struct HeadingFilter {
     HeadingFilter(
-      double gyro_noise_var,
-      double gyro_enc_base_noise,
-      double enc_distrust,
-      double gyro_bias_drift,
-      double track_vel_deadband_mps,
-      double effective_track_w_m
+      double gyro_noise_var, // R_GYRO
+      double gyro_enc_base_noise, // R_DIFF_BASE
+      double enc_distrust, // K_ENC
+      double gyro_bias_drift, // Q_BIAS
+      double track_vel_deadband_mps, // V_STOP
+      double effective_track_w_m // W_EFF
     );
 
     void setup(double init_gyro_bias, double init_gyro_bias_distrust);
