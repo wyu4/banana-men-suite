@@ -63,11 +63,11 @@ static SequentialCommandGroup* pulse_cmd = new SequentialCommandGroup("StatusLig
   }, true
   );
 
-SequentialCommandGroup* StatusLightBuilder::build_enabled() {
+Command* StatusLightBuilder::build_enabled() {
   return pulse_cmd;
 }
 
-SequentialCommandGroup* StatusLightBuilder::build_disabled() {
+Command* StatusLightBuilder::build_disabled() {
   return disable_cmd;
 }
 

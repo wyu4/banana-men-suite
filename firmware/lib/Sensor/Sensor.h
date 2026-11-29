@@ -55,7 +55,7 @@ namespace Sensor
     static float get_yaw_rad();
     static float get_yaw_rad_per_s();
     static float get_temperature_c();
-    static float IMU::get_init_bias();
+    static float get_init_bias();
   };
 }
 
@@ -67,4 +67,6 @@ namespace SensorRegistry {
   void register_imu();
   bool imu_is_registered();
   void initialize_heading_filter();
+  double get_filtered_heading();
+  void updated_filtered_heading(double vel_left, double vel_right, double imu_vel);
 }

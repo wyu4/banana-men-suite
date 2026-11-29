@@ -13,13 +13,7 @@ static CommandScheduler idle_scheduler;
 void Robot::setup() {
   Sensor::IMU::init();
   SensorRegistry::register_imu();
-
-  idle_scheduler.activate();
-  idle_scheduler.schedule(IMUBuilder::build_periodic());
-  // idle_scheduler.schedule(IMUBuilder::build_log_test());
-  idle_scheduler.schedule(MotorBuilder::build_periodic());
-  // idle_scheduler.schedule(MotorBuilder::build_push_test());
-  // idle_scheduler.schedule(MotorBuilder::build_log_test());
+  idle_scheduler.schedule(ChassisBuilder::build_periodic());
 }
 
 void Robot::robot_periodic() {
@@ -35,7 +29,7 @@ void Robot::enable_init() {
 void Robot::disable_init() {
   auto sch = CommandScheduler::get_default();
   sch->unschedule_all();
-  idle_scheduler.schedule(MotorBuilder::build_disable());
+  idle_scheduler.schedule(ChassisBuilder::build_disabled());
 
   idle_scheduler.unschedule(StatusLightBuilder::build_enabled());
   idle_scheduler.schedule(StatusLightBuilder::build_disabled());
@@ -51,7 +45,7 @@ void Robot::autonomous_periodic() {};
 void Robot::teleop_init() {
   auto sch = CommandScheduler::get_default();
   sch->unschedule_all();
-  sch->schedule(MotorBuilder::build_teleop());
+  sch->schedule(ChassisBuilder::build_teleop());
 }
 
 
@@ -60,7 +54,7 @@ void Robot::teleop_periodic() {};
 void Robot::idle_init() {
   auto sch = CommandScheduler::get_default();
   sch->unschedule_all();
-  sch->schedule(MotorBuilder::build_idle());
+  sch->schedule(ChassisBuilder::build_idle());
 };
 
 void Robot::idle_periodic() {

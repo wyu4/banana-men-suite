@@ -55,60 +55,44 @@ static DataService::PIDFController right_pid_deg_s(
 static DataService::VelocityController left_teleop_rate_limiter(MotorConstants::TELEOP_MOTOR_DUTY_CYCLE_ACCEL_S);
 static DataService::VelocityController right_teleop_rate_limiter(MotorConstants::TELEOP_MOTOR_DUTY_CYCLE_ACCEL_S);
 
-static Command* periodic_cmd = new Command("Motor_Encoder/periodicCmd",
-  []() {
-    left_encoder->init();
-    right_encoder->init();
-    left_controller.init();
-    right_controller.init();
-
-    SensorRegistry::register_left_encoder(left_encoder);
-    SensorRegistry::register_right_encoder(right_encoder);
-  },
-  []() {
-    left_encoder->update();
-    right_encoder->update();
-    left_pid_deg.update(left_encoder->read_deg());
-    right_pid_deg.update(right_encoder->read_deg());
-    left_pid_deg_s.update(left_encoder->read_deg_per_sec());
-    right_pid_deg_s.update(right_encoder->read_deg_per_sec());
-    left_teleop_rate_limiter.update();
-    right_teleop_rate_limiter.update();
-  },
-  []() {return false;},
-  NULL);
-
-static SequentialCommandGroup* log_test_cmd = new SequentialCommandGroup(
-  "Motor_Encoder/logTestCmd",
-  {
+static ParallelCommandGroup* periodic_cmd = new ParallelCommandGroup(
+  "Chassis/Periodic", {
+  new SequentialCommandGroup("Chassis/IMU/periodicCmd",{
     new InstantCommand(
       []() {
-        Logger.printf("Left/Right vel feedback: [%.4f][%.4f]\n", left_pid_deg_s.get_feedback(), right_pid_deg_s.get_feedback()
-      );
-    }),
-    new WaitCommand(100)
-  }, true);
+        IMU::periodic();
+      }
+    ),
+    new WaitCommand(IMUConstants::INTERVAL_MS)
+    }, true
+  ),
+  new Command("Chassis/Motor/periodicCmd",
+    []() {
+      left_encoder->init();
+      right_encoder->init();
+      left_controller.init();
+      right_controller.init();
 
-static Command* idle_cmd = new Command("Motor_Encoder/Idle",
-  NULL,
-  []() {
+      SensorRegistry::register_left_encoder(left_encoder);
+      SensorRegistry::register_right_encoder(right_encoder);
+      SensorRegistry::initialize_heading_filter();
+    },
+    []() {
+      left_encoder->update();
+      right_encoder->update();
+      left_pid_deg.update(left_encoder->read_deg());
+      right_pid_deg.update(right_encoder->read_deg());
+      left_pid_deg_s.update(left_encoder->read_deg_per_sec());
+      right_pid_deg_s.update(right_encoder->read_deg_per_sec());
+      left_teleop_rate_limiter.update();
+      right_teleop_rate_limiter.update();
+    },
+    []() {return false;},
+    NULL
+  ),
 
-    bool active = RobotState::get_robot_y() > 0;
-
-    // Logger.printf("Received xy[%d][%d]\n", x, y);
-
-
-    left_pid_deg.set_setpoint(0, MotorConstants::PIDF_POSITION_TOLERANCE);
-    right_pid_deg.set_setpoint(0, MotorConstants::PIDF_POSITION_TOLERANCE);
-
-    left_controller.setPWM(left_pid_deg.get_feedback());
-    right_controller.setPWM(right_pid_deg.get_feedback());
-  },
-  []() {return false;},
-  [](bool _) {
-    left_controller.cancel();
-    right_controller.cancel();
-  });
+  }
+);
 
 static Command* teleop_duty_cmd = new Command("Motor_Encoder/Teleop",
   NULL,
@@ -170,22 +154,6 @@ static Command* teleop_pid_cmd = new Command("Motor_Encoder/Teleop",
     right_teleop_rate_limiter.reset();
   });
 
-static Command* pushbutton_test = new Command("Motor_Encoder/PushButtonTest",
-  []() {
-    pinMode(1, INPUT_PULLDOWN);
-  },
-  []() {
-    bool should_run = digitalRead(1) == HIGH;
-    // Logger.printf("Should run: [%s]\n", should_run ? "y" : "n");
-    left_controller.setPWM(should_run ? 1 : 0);
-  },
-  []() {return false;},
-  [](bool _) {
-    left_controller.cancel();
-    right_controller.cancel();
-  }
-);
-
 static InstantCommand* disable_cmd = new InstantCommand("Motor_Encoder/Disable",
   []() {
     left_controller.cancel();
@@ -197,27 +165,19 @@ static InstantCommand* disable_cmd = new InstantCommand("Motor_Encoder/Disable",
   }
 );
 
+static PrintCommand* no_cmd = new PrintCommand("No Configured Command.");
 
-Command* MotorBuilder::build_idle() {
-  return idle_cmd;
+Command* ChassisBuilder::build_idle() {
+  return no_cmd;
 }
 
-Command* MotorBuilder::build_periodic() {
+Command* ChassisBuilder::build_periodic() {
   return periodic_cmd;
 }
-
-SequentialCommandGroup* MotorBuilder::build_log_test() {
-  return log_test_cmd;
-}
-
-Command* MotorBuilder::build_teleop() {
+Command* ChassisBuilder::build_teleop() {
   return teleop_pid_cmd;
 }
 
-Command* MotorBuilder::build_push_test() {
-  return pushbutton_test;
-}
-
-InstantCommand* MotorBuilder::build_disable() {
+Command* ChassisBuilder::build_disabled() {
   return disable_cmd;
 }

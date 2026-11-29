@@ -1,6 +1,7 @@
 #include "Sensor.h"
 #include "DataService.h"
 #include "Constants.h"
+#include "Logger.h"
 
 using namespace Sensor;
 using namespace Constants::ChassisConstants;
@@ -35,6 +36,9 @@ void SensorRegistry::register_imu() {
 }
 
 void SensorRegistry::initialize_heading_filter() {
+  if (heading_filter) {
+    free(heading_filter);
+  }
   heading_filter = new DataService::HeadingFilter(
     HeadingFilterConstants::R_GYRO,
     HeadingFilterConstants::R_DIFF_BASE,
@@ -43,5 +47,16 @@ void SensorRegistry::initialize_heading_filter() {
     HeadingFilterConstants::V_STOP,
     HeadingFilterConstants::W_EFF
   );
-  heading_filter->setup(IMU::get_init_bias(), );
+  heading_filter->setup(IMU::get_init_bias(), 1e-8);
+  Logger.println("Initialized heading filter.");
+}
+
+double SensorRegistry::get_filtered_heading() {
+  if (!heading_filter) return 0;
+  return heading_filter->get_estimated_heading();
+}
+
+void SensorRegistry::updated_filtered_heading(double vel_left, double vel_right, double imu_vel) {
+  if (!heading_filter);
+  heading_filter->update(vel_left, vel_right, imu_vel);
 }
