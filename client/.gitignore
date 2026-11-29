@@ -8,3 +8,5 @@
 
 # Ignore artifact tailwind.css
 assets/tailwind.css
+
+*.csv
