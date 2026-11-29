@@ -140,8 +140,15 @@ namespace Constants
     constexpr uint32_t SOCKET_METADATA_INTERVAL_MS = 200;
     constexpr size_t SOCKET_METADATA_CAPACITY = 256;
     constexpr size_t SOCKET_RECV_CHUNK_COUNT_CAPACITY = 16;
-    constexpr unsigned long SOCKET_PING_RECV_TIMEOUT_MS = 500;
+    constexpr unsigned long SOCKET_PING_STOP_TIMEOUT_MS = 300; // zero drive input after this long without a ping (socket stays open)
+    constexpr unsigned long SOCKET_PING_CLOSE_TIMEOUT_MS = 3000; // close the websocket after this long without a ping
     constexpr unsigned long SOCKET_PING_CHECK_INT_MS = 100;
+
+    // Command latency, measured as board millis() minus the timestamp the client stamped on
+    // the command (the client estimates board time from the 'meta' packets).
+    constexpr long SOCKET_CMD_IGNORE_LATENCY_MS = 150;  // drop 'xy'/'robotstate' commands older than this
+    constexpr long SOCKET_CMD_DISABLE_LATENCY_MS = 500; // disable the robot if a command is older than this
+    constexpr long SOCKET_CMD_FUTURE_TOLERANCE_MS = 100; // timestamps further ahead than this are treated as invalid
   };
 
   namespace CameraConstants

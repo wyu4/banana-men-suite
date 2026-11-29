@@ -268,6 +268,7 @@ namespace SocketHandler {
 
   static void ping_check_loop(void*) {
     TickType_t last_tick = xTaskGetTickCount();
+    bool stalled = false;
     while (true) {
       vTaskDelayUntil(&last_tick, pdMS_TO_TICKS(NetworkConstants::SOCKET_PING_CHECK_INT_MS));
 
@@ -287,9 +288,23 @@ namespace SocketHandler {
 
       unsigned long dt = millis() - last_ping;
 
-      // A ping took too long
-      if (dt > NetworkConstants::SOCKET_PING_RECV_TIMEOUT_MS) {
-        Logger.printf("Websocket client timed out (%zums elapsed since ping). Closing connection...\n", dt);
+      // Brief stall: stop driving but keep the socket open, so a short WiFi hiccup
+      // doesn't force a full reconnect. The next 'xy' packet resumes driving.
+      if (dt > NetworkConstants::SOCKET_PING_STOP_TIMEOUT_MS) {
+        if (!stalled) {
+          stalled = true;
+          set_robot_xy(0, 0);
+          Logger.printf("Websocket stalled (%lums since ping). Drive input zeroed.\n", dt);
+        }
+      }
+      else if (stalled) {
+        stalled = false;
+        Logger.println("Websocket recovered from stall.");
+      }
+
+      // Long stall: assume the client is gone
+      if (dt > NetworkConstants::SOCKET_PING_CLOSE_TIMEOUT_MS) {
+        Logger.printf("Websocket client timed out (%lums elapsed since ping). Closing connection...\n", dt);
         set_robot_enabled(false);
         esp_err_t res = httpd_sess_trigger_close(ws_server, file_descriptor);
         if (res == ESP_OK) {
@@ -300,6 +315,7 @@ namespace SocketHandler {
         }
 
         ws_file_desc = -1;
+        stalled = false;
       }
     }
   }

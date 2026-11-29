@@ -5,12 +5,16 @@
 #include <esp_task_wdt.h>
 #include <Logger.h>
 #include "Robot.h"
+#include "soc/soc.h"
+#include "soc/rtc_cntl_reg.h"
 
 using namespace Commands;
 #define Phase RobotState::Phase
 
 void setup()
 {
+  WRITE_PERI_REG(RTC_CNTL_BROWN_OUT_REG, 0);
+
   pinMode(Constants::PinConstants::STATUS_LIGHT_PIN, OUTPUT);
   analogWrite(Constants::PinConstants::STATUS_LIGHT_PIN, 0);
 
