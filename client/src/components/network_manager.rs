@@ -42,7 +42,10 @@ pub enum SocketAction {
   Send(String),
   /// Sends `<tag>;<estimated board ms>;<body>`, stamped at the moment it goes out.
   /// Dropped if the board clock hasn't been synced yet (no 'meta' received on this connection).
-  SendTimed { tag: &'static str, body: String },
+  SendTimed {
+    tag: &'static str,
+    body: String,
+  },
   Disconnect(),
 }
 
@@ -92,7 +95,9 @@ impl BoardClock {
     {
       self.samples.pop_front();
     }
-    self.samples.push_back((now, board_ms as i64 - self.local_ms(now)));
+    self
+      .samples
+      .push_back((now, board_ms as i64 - self.local_ms(now)));
   }
 
   /// Board time right now, truncated to 32 bits to match the ESP32's `millis()`.
@@ -231,7 +236,10 @@ pub fn use_board_websocket(
               }
               continue;
             };
-            if let Err(e) = s.send(Message::text(format!("{tag};{board_ms};{body}"))).await {
+            if let Err(e) = s
+              .send(Message::text(format!("{tag};{board_ms};{body}")))
+              .await
+            {
               eprintln!("Failed to send text through websocket: {e}");
               let _ = socket.take().unwrap().close(None).await;
               clock.reset();
@@ -391,6 +399,8 @@ fn deserialize_message_payload(metadata: &mut BoardMetadata, payload: &str) {
  * 15 - Right deg/s
  *
  * 16 - IMU rad/s
+ *
+ * 17 - Filtered heading rad
  */
 fn deserialize_metadata(metadata: &mut BoardMetadata, text: &str) {
   match text.strip_prefix("meta;") {
@@ -413,6 +423,7 @@ fn deserialize_metadata(metadata: &mut BoardMetadata, text: &str) {
         14 => metadata.left_m_per_s.set(pfield!(v)),
         15 => metadata.right_m_per_s.set(pfield!(v)),
         16 => metadata.imu_rad_per_s.set(pfield!(v)),
+        17 => metadata.filtered_heading_rad.set(pfield!(v)),
         _ => {}
       });
     }

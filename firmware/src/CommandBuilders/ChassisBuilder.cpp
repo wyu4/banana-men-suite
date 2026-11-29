@@ -52,6 +52,14 @@ static DataService::PIDFController right_pid_deg_s(
   MotorConstants::PIDF_RIGHT_VELOCITY[4]
 );
 
+static DataService::PIDFController pid_heading_deg(
+  MotorConstants::PIDF_HEADING[0],
+  MotorConstants::PIDF_HEADING[1],
+  MotorConstants::PIDF_HEADING[2],
+  MotorConstants::PIDF_HEADING[3],
+  MotorConstants::PIDF_HEADING[4]
+);
+
 static DataService::VelocityController left_teleop_rate_limiter(MotorConstants::TELEOP_MOTOR_DUTY_CYCLE_ACCEL_S);
 static DataService::VelocityController right_teleop_rate_limiter(MotorConstants::TELEOP_MOTOR_DUTY_CYCLE_ACCEL_S);
 
@@ -86,6 +94,8 @@ static ParallelCommandGroup* periodic_cmd = new ParallelCommandGroup(
       right_pid_deg_s.update(right_encoder->read_deg_per_sec());
       left_teleop_rate_limiter.update();
       right_teleop_rate_limiter.update();
+      SensorRegistry::update_filtered_heading();
+      pid_heading_deg.update(SensorRegistry::get_filtered_heading());
     },
     []() {return false;},
     NULL
@@ -112,6 +122,8 @@ static Command* teleop_duty_cmd = new Command("Motor_Encoder/Teleop",
     right_pid_deg.set_setpoint(right_encoder->read_deg());
     left_pid_deg_s.set_setpoint(left_encoder->read_deg_per_sec());
     right_pid_deg_s.set_setpoint(right_encoder->read_deg_per_sec());
+    pid_heading_deg.set_setpoint(SensorRegistry::get_filtered_heading(), MotorConstants::PIDF_HEADING_TOLERANCE);
+
   },
   []() {return false;},
   [](bool _) {
@@ -145,6 +157,7 @@ static Command* teleop_pid_cmd = new Command("Motor_Encoder/Teleop",
 
     left_pid_deg.set_setpoint(left_encoder->read_deg());
     right_pid_deg.set_setpoint(right_encoder->read_deg());
+    pid_heading_deg.set_setpoint(SensorRegistry::get_filtered_heading(), MotorConstants::PIDF_HEADING_TOLERANCE);
   },
   []() {return false;},
   [](bool _) {
@@ -153,6 +166,29 @@ static Command* teleop_pid_cmd = new Command("Motor_Encoder/Teleop",
     left_teleop_rate_limiter.reset();
     right_teleop_rate_limiter.reset();
   });
+
+static Command* test_rot_cmd = new Command("Chassis/Test_rot_PID",
+  NULL,
+  []() {
+    pid_heading_deg.set_setpoint(0, MotorConstants::PIDF_HEADING_TOLERANCE);
+
+    left_teleop_rate_limiter.set_goal(-pid_heading_deg.get_feedback());
+    right_teleop_rate_limiter.set_goal(pid_heading_deg.get_feedback());
+
+    left_controller.setPWM(left_teleop_rate_limiter.get_position());
+    right_controller.setPWM(right_teleop_rate_limiter.get_position());
+  },
+  []() {
+    return false;
+  },
+  [](bool _) {
+    left_controller.cancel();
+    right_controller.cancel();
+    left_teleop_rate_limiter.reset();
+    right_teleop_rate_limiter.reset();
+  }
+
+);
 
 static InstantCommand* disable_cmd = new InstantCommand("Motor_Encoder/Disable",
   []() {
@@ -168,7 +204,7 @@ static InstantCommand* disable_cmd = new InstantCommand("Motor_Encoder/Disable",
 static PrintCommand* no_cmd = new PrintCommand("No Configured Command.");
 
 Command* ChassisBuilder::build_idle() {
-  return no_cmd;
+  return test_rot_cmd;
 }
 
 Command* ChassisBuilder::build_periodic() {

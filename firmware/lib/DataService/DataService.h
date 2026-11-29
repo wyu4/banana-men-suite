@@ -1,4 +1,5 @@
 #pragma once
+#include <atomic>
 
 namespace DataService {
 
@@ -18,9 +19,7 @@ namespace DataService {
 
     void update(double velocity_left_m_s, double velocity_right_m_s, double gyro_rad_s);
 
-    double get_estimated_heading() {
-      return estimated_heading;
-    }
+    double get_estimated_heading();
 
   private:
     const double GYRO_NOISE_VAR;
@@ -33,7 +32,7 @@ namespace DataService {
     double gyro_bias_estimate = 0;
     double gyro_bias_distrust = 0.0001;
     double estimated_rad_s = 0;
-    double estimated_heading = 0;
+    std::atomic<double> estimated_heading{ 0 };
   };
 
   struct PIDFController {

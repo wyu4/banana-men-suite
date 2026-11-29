@@ -3,6 +3,14 @@
 
 using namespace DataService;
 
+static void increase(std::atomic<double>* a, double n) {
+  double old = a->load();
+  double next = 0;
+  do {
+    next = old + n;
+  } while (!a->compare_exchange_weak(old, next));
+}
+
 HeadingFilter::HeadingFilter(
   double gyro_noise_var,
   double gyro_enc_base_noise,
@@ -57,5 +65,9 @@ void HeadingFilter::update(double velocity_left_m_s, double velocity_right_m_s, 
   gyro_bias_distrust *= (1 - trust);
 
   estimated_rad_s = gyro_rad_s - gyro_bias_estimate;
-  estimated_heading += estimated_rad_s * dt_s;
+  increase(&estimated_heading, estimated_rad_s * dt_s);
+}
+
+double HeadingFilter::get_estimated_heading() {
+  return estimated_heading.load();
 }

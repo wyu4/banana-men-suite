@@ -97,7 +97,8 @@ namespace Constants
     constexpr double PIDF_LEFT_VELOCITY[] = { 0.0015, 0.0005, 0, 0.00077, 50 };
     constexpr double PIDF_RIGHT_VELOCITY[] = { 0.0015, 0.0005, 0, 0.00077, 50 };
     // constexpr double PID_VELOCITY_TOLERANCE = 0;
-    constexpr double PIDF_HEADING[] = { 0, 0, 0 };
+    constexpr double PIDF_HEADING[] = { 0.6, 0, 0, 0, 50 };
+    constexpr double PIDF_HEADING_TOLERANCE = 5 * PI / 180.0;
   };
 
   namespace ChassisConstants

@@ -337,7 +337,7 @@ namespace SocketHandler {
 
       char body[NetworkConstants::SOCKET_METADATA_CAPACITY];
       snprintf(body, sizeof(body),
-        "meta;%lu;%u;%u;%u;%u;%u;%u;%u;%u;%.2f;%.2f;%.2f;%.4f;%.4f;%0.4f;%0.4f;%0.4f\0",
+        "meta;%lu;%u;%u;%u;%u;%u;%u;%u;%u;%.2f;%.2f;%.2f;%.4f;%.4f;%0.4f;%0.4f;%0.4f;%0.4f\0",
         millis(),
         NetworkConstants::STREAM_PORT,
         (unsigned)NetworkConstants::STREAM_INTERVAL_MS,
@@ -354,7 +354,8 @@ namespace SocketHandler {
         right_enc != nullptr ? right_enc->read_rotations() * ChassisConstants::DIST_PER_SPROCKET_REV_M : 0.0f,
         left_enc != nullptr ? left_enc->read_rotations_per_sec() * ChassisConstants::DIST_PER_SPROCKET_REV_M : 0.0f,
         right_enc != nullptr ? right_enc->read_rotations_per_sec() * ChassisConstants::DIST_PER_SPROCKET_REV_M : 0.0f,
-        SensorRegistry::imu_is_registered() ? Sensor::IMU::get_yaw_rad_per_s() : 0.0f
+        SensorRegistry::imu_is_registered() ? Sensor::IMU::get_yaw_rad_per_s() : 0.0f,
+        SensorRegistry::get_filtered_heading()
       );
 
       send_message(body);

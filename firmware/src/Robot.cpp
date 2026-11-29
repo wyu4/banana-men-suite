@@ -14,6 +14,7 @@ void Robot::setup() {
   Sensor::IMU::init();
   SensorRegistry::register_imu();
   idle_scheduler.schedule(ChassisBuilder::build_periodic());
+  idle_scheduler.activate();
 }
 
 void Robot::robot_periodic() {

@@ -56,7 +56,11 @@ double SensorRegistry::get_filtered_heading() {
   return heading_filter->get_estimated_heading();
 }
 
-void SensorRegistry::updated_filtered_heading(double vel_left, double vel_right, double imu_vel) {
+void SensorRegistry::update_filtered_heading() {
   if (!heading_filter);
-  heading_filter->update(vel_left, vel_right, imu_vel);
+  heading_filter->update(
+    left_encoder->read_rotations_per_sec() * DIST_PER_SPROCKET_REV_M,
+    right_encoder->read_rotations_per_sec() * DIST_PER_SPROCKET_REV_M,
+    IMU::get_yaw_rad_per_s()
+  );
 }

@@ -40,6 +40,8 @@ pub fn BoardPanel(#[props(default)] class: String) -> Element {
   let flash_total_kb: f64 = flash_total as f64 * 0.001_f64;
   let flash_percent: f64 = (flash_used_kb as f64) / (flash_total_kb as f64) * 100_f64;
 
+  let filtered_deg: f32 = (metadata.filtered_heading_rad)() * 180.0_f32 / 3.14159268_f32;
+
   rsx! {
     div {
       class: "widget place-items-center p-2.5 {class}",
@@ -67,7 +69,7 @@ pub fn BoardPanel(#[props(default)] class: String) -> Element {
         // TableEntry {label: "IP Address*", text: metadata.ip}
         // TableEntry {label: "Primary Port*", text: "{metadata.port}"}
         TableEntry {label: "Stream Port", text: "{metadata.stream_port}"}
-        TableEntry {label: "Stream Interval", text: "{metadata.stream_interval_ms}ms"}
+        // TableEntry {label: "Stream Interval", text: "{metadata.stream_interval_ms}ms"}
         TableEntry {label: "PSRAM Use", text: "{psram_used_kb:.1}/{psram_total_kb:.1}kb ({psram_percent:.1}%)"}
         TableEntry {label: "Heap Use", text: "{heap_used_kb:.1}/{heap_total_kb:.1}kb ({heap_percent:.1}%)"}
         TableEntry {label: "Flash Use", text: "{flash_used_kb:.1}/{flash_total_kb:.1}kb ({flash_percent:.1}%)"}
@@ -83,6 +85,7 @@ pub fn BoardPanel(#[props(default)] class: String) -> Element {
           TableEntry {label: "", text: "{metadata.right_m_per_s}m/s"}
         }
         TableEntry {label: "IMU rad/s", text: "{metadata.imu_rad_per_s} rad/s"}
+        TableEntry {label: "Filtered deg", text: "{filtered_deg}°"}
         Battery {voltage: voltage, maxvoltage: max_voltage}
       }
     }
