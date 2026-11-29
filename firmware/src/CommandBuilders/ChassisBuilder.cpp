@@ -112,8 +112,11 @@ namespace AutoBuilder {
         heading_pid_rad.set_setpoint(goal, ChassisConstants::PIDF_HEADING_TOLERANCE);
       },
       []() {
-        left_teleop_rate_limiter.set_goal(constrain(-heading_pid_rad.get_feedback(), -1, 1) * MotorConstants::MOTOR_TURN_MULTIPLIER);
-        right_teleop_rate_limiter.set_goal(constrain(heading_pid_rad.get_feedback(), -1, 1) * MotorConstants::MOTOR_TURN_MULTIPLIER);
+        double fb = heading_pid_rad.get_feedback();
+        double left_mult = fb >= 0 ? MotorConstants::MOTOR_TURN_MULTIPLIER : 1;
+        double right_mult = fb <= 0 ? MotorConstants::MOTOR_TURN_MULTIPLIER : 1;
+        left_teleop_rate_limiter.set_goal(constrain(-fb, -1, 1) * left_mult);
+        right_teleop_rate_limiter.set_goal(constrain(fb, -1, 1) * right_mult);
 
         left_controller.setPWM(left_teleop_rate_limiter.get_position());
         right_controller.setPWM(right_teleop_rate_limiter.get_position());
@@ -256,7 +259,7 @@ static Command* test_rot_cmd = new SequentialCommandGroup(
   {
     AutoBuilder::build_turn_to_deg(0, false),
     new WaitCommand(500),
-    AutoBuilder::build_turn_to_deg(9, false),
+    AutoBuilder::build_turn_to_deg(90, false),
     new WaitCommand(500),
     AutoBuilder::build_turn_to_deg(180, false),
     new WaitCommand(500),

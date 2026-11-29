@@ -82,7 +82,7 @@ namespace Constants
     const int MAX_PWM = powf(2, RESOLUTION_BITS) - 1;
     constexpr float MIN_MOTOR_DUTY_CYCLE_MAG = 0.27;
     constexpr float TELEOP_MOTOR_DUTY_CYCLE_MULTIPLIER = 1;
-    constexpr float MOTOR_TURN_MULTIPLIER = 0.75;
+    constexpr float MOTOR_TURN_MULTIPLIER = 0.6;
     constexpr double TELEOP_MOTOR_DUTY_CYCLE_ACCEL_S = 1.5;
 
     constexpr double MOTOR_REDUCTION = 1.0 / 30.0; // How much output rotation per motor rotation
@@ -168,7 +168,7 @@ namespace Constants
     constexpr uint16_t CAMERA_PID = OV3660_PID;
 
     // Clock constexprants
-    constexpr uint32_t XCLK_FREQ = 10000000;
+    constexpr uint32_t XCLK_FREQ = 6000000;
     constexpr ledc_channel_t LEDC_CHANNEL = LEDC_CHANNEL_0;
     constexpr ledc_timer_t LEDC_TIMER = LEDC_TIMER_0;
 
