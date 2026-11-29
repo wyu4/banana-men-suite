@@ -51,7 +51,7 @@ static SequentialCommandGroup* disable_cmd = new SequentialCommandGroup("StatusL
     }
     analogWrite(LED_PIN, fade_counter);
   }),
-  new WaitCommand(5),
+  new WaitCommand(2),
   }, true);
 
 static SequentialCommandGroup* pulse_cmd = new SequentialCommandGroup("StatusLight/Pulse",

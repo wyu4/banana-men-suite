@@ -1,41 +1,44 @@
 use dioxus::prelude::*;
+use dioxus_icons::lucide::Archive;
 use dioxus_icons::lucide::Cog;
 use dioxus_icons::lucide::Power;
 
 use crate::AppContext;
 use crate::BoardMetadata;
+use crate::ConnectionStatus;
 
 #[component]
 pub fn BoardPanel(#[props(default)] class: String) -> Element {
-  let context = use_context::<AppContext>();
+  let context: AppContext = use_context::<AppContext>();
   let metadata: BoardMetadata = context.board_metadata;
 
-  let mut settings_open = context.settings_open;
-  let mut restart_open = context.restart_open;
+  let mut settings_open: Signal<bool> = context.settings_open;
+  let mut restart_open: Signal<bool> = context.restart_open;
+  let mut recording_open: Signal<bool> = context.recording_open;
 
-  let connection_status = context.connection_status;
+  let connection_status: Signal<ConnectionStatus> = context.connection_status;
 
-  let psram_total = (metadata.psram_total)().max(1);
-  let psram_used = psram_total - (metadata.psram_free)();
+  let psram_total: u64 = (metadata.psram_total)().max(1);
+  let psram_used: u64 = psram_total - (metadata.psram_free)();
 
-  let heap_total = (metadata.heap_total)().max(1);
-  let heap_used = heap_total - (metadata.heap_free)();
+  let heap_total: u64 = (metadata.heap_total)().max(1);
+  let heap_used: u64 = heap_total - (metadata.heap_free)();
 
-  let flash_total = (metadata.flash_total)().max(1);
-  let flash_used = flash_total - (metadata.flash_free)();
+  let flash_total: u64 = (metadata.flash_total)().max(1);
+  let flash_used: u64 = flash_total - (metadata.flash_free)();
 
-  let voltage = (metadata.voltage)().max(0_f32);
-  let max_voltage = (metadata.max_voltage)().max(1_f32);
+  let voltage: f32 = (metadata.voltage)().max(0_f32);
+  let max_voltage: f32 = (metadata.max_voltage)().max(1_f32);
 
-  let psram_used_kb = psram_used as f64 * 0.001_f64;
-  let psram_total_kb = psram_total as f64 * 0.001_f64;
-  let psram_percent = (psram_used as f64) / (psram_total as f64) * 100_f64;
-  let heap_used_kb = heap_used as f64 * 0.001_f64;
-  let heap_total_kb = heap_total as f64 * 0.001_f64;
-  let heap_percent = (heap_used_kb as f64) / (heap_total_kb as f64) * 100_f64;
-  let flash_used_kb = flash_used as f64 * 0.001_f64;
-  let flash_total_kb = flash_total as f64 * 0.001_f64;
-  let flash_percent = (flash_used_kb as f64) / (flash_total_kb as f64) * 100_f64;
+  let psram_used_kb: f64 = psram_used as f64 * 0.001_f64;
+  let psram_total_kb: f64 = psram_total as f64 * 0.001_f64;
+  let psram_percent: f64 = (psram_used as f64) / (psram_total as f64) * 100_f64;
+  let heap_used_kb: f64 = heap_used as f64 * 0.001_f64;
+  let heap_total_kb: f64 = heap_total as f64 * 0.001_f64;
+  let heap_percent: f64 = (heap_used_kb as f64) / (heap_total_kb as f64) * 100_f64;
+  let flash_used_kb: f64 = flash_used as f64 * 0.001_f64;
+  let flash_total_kb: f64 = flash_total as f64 * 0.001_f64;
+  let flash_percent: f64 = (flash_used_kb as f64) / (flash_total_kb as f64) * 100_f64;
 
   rsx! {
     div {
@@ -43,11 +46,16 @@ pub fn BoardPanel(#[props(default)] class: String) -> Element {
       div {
         class: "relative rounded-xl bg-black/10 h-full w-full flex flex-col justify-start items-center divide-y pt-2.5 px-2.5 gap-1.25 divide-line",
         div {
-          class: "relative self-stretch pb-2.5 flex flex-row justify-between items-center",
+          class: "relative self-stretch pb-2.5 flex flex-row gap-2.5 justify-end items-center",
           button {
             class: "aspect-square cursor-pointer",
             onclick: move |_| restart_open.set(true),
             Power{ size: 20, stroke_width: 2 }
+          }
+          button {
+            class: "aspect-square cursor-pointer",
+            onclick: move |_| recording_open.set(true),
+            Archive{ size: 20, stroke_width: 2 }
           }
           button {
             class: "aspect-square cursor-pointer",

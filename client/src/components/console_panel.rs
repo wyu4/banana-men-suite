@@ -1,4 +1,4 @@
-use dioxus::{desktop::tao::window::CursorIcon::Move, prelude::*};
+use dioxus::prelude::*;
 use dioxus_icons::lucide::Trash2;
 
 use crate::AppContext;

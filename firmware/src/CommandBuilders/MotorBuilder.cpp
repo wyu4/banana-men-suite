@@ -77,7 +77,7 @@ static SequentialCommandGroup* log_test_cmd = new SequentialCommandGroup(
     new WaitCommand(100)
   }, true);
 
-static Command* idle_cmd = new Command("Motor_Encoder/Teleop",
+static Command* idle_cmd = new Command("Motor_Encoder/Idle",
   NULL,
   []() {
 

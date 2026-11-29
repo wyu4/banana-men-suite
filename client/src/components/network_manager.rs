@@ -257,7 +257,7 @@ fn deserialize_message_payload(metadata: &mut BoardMetadata, payload: &str) {
  *
  * (stripped index) - Type
  *
- * 0 - Micros
+ * 0 - Millis
  *
  * 1 - Stream Port
  *
@@ -295,6 +295,7 @@ fn deserialize_metadata(metadata: &mut BoardMetadata, text: &str) {
   match text.strip_prefix("meta;") {
     Some(value) => {
       value.split(";").enumerate().for_each(|(i, v)| match i {
+        0 => metadata.ms.set(pfield!(v)),
         1 => metadata.stream_port.set(String::from(v)),
         2 => metadata.stream_interval_ms.set(pfield!(v)),
         3 => metadata.psram_free.set(pfield!(v)),

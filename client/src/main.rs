@@ -21,6 +21,7 @@ use tokio::time::sleep;
 use crate::components::BoardPanel;
 use crate::components::CameraPanel;
 use crate::components::ConsolePanel;
+use crate::components::RecordingPanel;
 use crate::components::RestartPanel;
 use crate::components::SettingsPanel;
 use crate::components::{use_board_websocket, SocketAction};
@@ -87,6 +88,7 @@ impl Movement {
 
 #[derive(Clone, PartialEq, Copy)]
 struct BoardMetadata {
+  ms: Signal<u64>,
   ip: Signal<String>,
   port: Signal<String>,
   stream_port: Signal<String>,
@@ -111,6 +113,7 @@ struct BoardMetadata {
 impl BoardMetadata {
   fn new() -> Self {
     Self {
+      ms: Signal::new(0_u64),
       ip: Signal::new(String::from("10.0.0.2")),
       port: Signal::new(String::from("80")),
       stream_port: Signal::new(String::from("unknown")),
@@ -144,6 +147,7 @@ struct AppContext {
   connection_status: Signal<ConnectionStatus>,
   settings_open: Signal<bool>,
   restart_open: Signal<bool>,
+  recording_open: Signal<bool>,
 }
 
 #[cfg(feature = "desktop")]
@@ -188,6 +192,7 @@ fn App() -> Element {
   let connection = use_signal(|| ConnectionStatus::Connecting);
   let settings_open = use_signal(|| false);
   let restart_open = use_signal(|| false);
+  let recording_open = use_signal(|| false);
   let movement_metadata = use_hook(Movement::new);
   let board_metadata = use_hook(BoardMetadata::new);
 
@@ -202,6 +207,7 @@ fn App() -> Element {
     connection_status: connection,
     settings_open: settings_open,
     restart_open: restart_open,
+    recording_open: recording_open,
   });
 
   // E-stop
@@ -369,7 +375,7 @@ fn App() -> Element {
       // Settings
       if settings_open() == true {
         div {
-          class: "absolute w-full h-full bg-black/50 backdrop-blur-xs flex flex-col justify-center items-center p-5 z-10",
+          class: "absolute top-0 left-0 w-full h-full bg-black/50 backdrop-blur-xs flex flex-col justify-center items-center p-5 z-15",
           SettingsPanel{}
         }
       }
@@ -377,8 +383,15 @@ fn App() -> Element {
       // Restart
       if restart_open() == true {
         div {
-          class: "absolute w-full h-full bg-black/50 backdrop-blur-xs flex flex-col justify-center items-center p-5 z-10",
+          class: "absolute top-0 left-0 w-full h-full bg-black/50 backdrop-blur-xs flex flex-col justify-center items-center p-5 z-20",
           RestartPanel{}
+        }
+      }
+
+      if recording_open() == true {
+        div {
+          class: "absolute top-0 left-0 w-full h-full bg-black/50 backdrop-blur-xs flex flex-col justify-center items-center p-5 z-10",
+          RecordingPanel{}
         }
       }
     }
