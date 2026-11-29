@@ -74,13 +74,13 @@ pub fn BoardPanel(#[props(default)] class: String) -> Element {
         TableEntry {label: "Internal Temperature", text: "{metadata.temperature}°C"}
         div {
           class: "flex flex-row justify-between items-center self-stretch gap-1.25",
-          TableEntry {label: "Left/Right deg", text: "{metadata.left_deg}°"}
-          TableEntry {label: "", text: "{metadata.right_deg}°"}
+          TableEntry {label: "Left/Right m", text: "{metadata.left_m}m"}
+          TableEntry {label: "", text: "{metadata.right_m}m"}
         }
         div {
           class: "flex flex-row justify-between items-center self-stretch gap-1.25",
-          TableEntry {label: "Left/Right deg/s", text: "{metadata.left_deg_per_s}°/s"}
-          TableEntry {label: "", text: "{metadata.right_deg_per_s}°/s"}
+          TableEntry {label: "Left/Right deg/s", text: "{metadata.left_m_per_s}m/s"}
+          TableEntry {label: "", text: "{metadata.right_m_per_s}m/s"}
         }
         TableEntry {label: "IMU deg/s", text: "{metadata.imu_deg_per_s}°/s"}
         Battery {voltage: voltage, maxvoltage: max_voltage}

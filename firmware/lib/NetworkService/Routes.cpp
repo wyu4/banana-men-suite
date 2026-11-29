@@ -228,12 +228,14 @@ namespace SocketHandler {
   }
 
   static void broadcast_loop(void*) {
+    // getSketchSize() runs esp_image_verify (reads + hashes the whole app image),
+    // which takes a long time. The image can't change while running, so compute once.
+    const uint32_t total_flash = esp_ota_get_running_partition()->size;
+    const uint32_t free_flash = total_flash - ESP.getSketchSize();
+
     TickType_t last_tick = xTaskGetTickCount();
     while (true) {
       vTaskDelayUntil(&last_tick, pdMS_TO_TICKS(NetworkConstants::SOCKET_METADATA_INTERVAL_MS));
-
-      const uint32_t total_flash = esp_ota_get_running_partition()->size;
-      const uint32_t free_flash = total_flash - ESP.getSketchSize();
 
       Sensor::QuadratureEncoder* left_enc = SensorRegistry::get_left_encoder();
       Sensor::QuadratureEncoder* right_enc = SensorRegistry::get_right_encoder();
@@ -253,10 +255,10 @@ namespace SocketHandler {
         temperatureRead(),
         Sensor::Battery::read_voltage(),
         BatteryConstants::MAX_VOLTAGE,
-        left_enc != nullptr ? left_enc->read_deg() : 0.0f,
-        right_enc != nullptr ? right_enc->read_deg() : 0.0f,
-        left_enc != nullptr ? left_enc->read_deg_per_sec() : 0.0f,
-        right_enc != nullptr ? right_enc->read_deg_per_sec() : 0.0f,
+        left_enc != nullptr ? left_enc->read_rotations() * ChassisConstants::DIST_PER_SPROCKET_REV_M : 0.0f,
+        right_enc != nullptr ? right_enc->read_rotations() * ChassisConstants::DIST_PER_SPROCKET_REV_M : 0.0f,
+        left_enc != nullptr ? left_enc->read_rotations_per_sec() * ChassisConstants::DIST_PER_SPROCKET_REV_M : 0.0f,
+        right_enc != nullptr ? right_enc->read_rotations_per_sec() * ChassisConstants::DIST_PER_SPROCKET_REV_M : 0.0f,
         SensorRegistry::imu_is_registered() ? Sensor::IMU::get_yaw_rad_per_s() * 180.0f / PI : 0.0f
       );
 

@@ -307,10 +307,10 @@ fn deserialize_metadata(metadata: &mut BoardMetadata, text: &str) {
         9 => metadata.temperature.set(pfield!(v)),
         10 => metadata.voltage.set(pfield!(v)),
         11 => metadata.max_voltage.set(pfield!(v)),
-        12 => metadata.left_deg.set(pfield!(v)),
-        13 => metadata.right_deg.set(pfield!(v)),
-        14 => metadata.left_deg_per_s.set(pfield!(v)),
-        15 => metadata.right_deg_per_s.set(pfield!(v)),
+        12 => metadata.left_m.set(pfield!(v)),
+        13 => metadata.right_m.set(pfield!(v)),
+        14 => metadata.left_m_per_s.set(pfield!(v)),
+        15 => metadata.right_m_per_s.set(pfield!(v)),
         16 => metadata.imu_deg_per_s.set(pfield!(v)),
         _ => {}
       });

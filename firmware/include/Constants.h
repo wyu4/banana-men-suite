@@ -98,11 +98,11 @@ namespace Constants
 
   namespace ChassisConstants
   {
-    constexpr float TRACK_WIDTH_MM = 197.20;
-    constexpr float SPROCKET_PITCH_MM = 12.43018;
+    constexpr double TRACK_WIDTH_MM = 197.20;
+    constexpr double SPROCKET_PITCH_MM = 12.43018;
     constexpr int SPROCKET_COUNT_MM = 12;
-    constexpr float DIST_PER_SPROCKET_REV_MM = SPROCKET_COUNT_MM * SPROCKET_PITCH_MM;
-    // constexpr float DIST_PER_SPROCKET_REV_CM = DIST_PER_SPROCKET_REV_MM / 10.0f;
+    constexpr double DIST_PER_SPROCKET_REV_MM = SPROCKET_COUNT_MM * SPROCKET_PITCH_MM;
+    constexpr double DIST_PER_SPROCKET_REV_M = DIST_PER_SPROCKET_REV_MM / 1000.0f;
   }
 
   namespace NetworkConstants

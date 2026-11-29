@@ -1,3 +1,4 @@
+use csv::Writer;
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{Disc, SaveAll, SquarePause, Trash, X};
 
@@ -11,6 +12,26 @@ fn format_duration_ms(duration_ms: u64) -> String {
   let seconds = (duration_ms % 60_000) / 1_000;
   let millis = duration_ms % 1_000;
   format!("{:02}:{:02}:{:02}.{:03}", hours, minutes, seconds, millis)
+}
+
+fn write_data(file_path: &str, entries: Vec<SensorEntry>) {
+  let mut wtr = Writer::from_path(file_path).unwrap();
+
+  // Write header and data rows
+  let _ = wtr.write_record(&["Seconds", "left_v", "right_v", "imu_v"]);
+  entries.iter().for_each(|entry: &SensorEntry| {
+    let _ = wtr.write_record(&[
+      (entry.t_ms as f64 / 1000_f64).to_string(),
+      entry.left_velocity.to_string(),
+      entry.right_velocity.to_string(),
+      entry.imu_rad_per_s.to_string(),
+    ]);
+  });
+
+  // Important: flush to save buffered data
+  let _ = wtr.flush();
+
+  println!("Saved to {:?}", file_path);
 }
 
 #[derive(Clone, PartialEq)]
@@ -66,8 +87,8 @@ pub fn RecordingPanel(#[props(default)] class: String) -> Element {
 
     writer.push(SensorEntry::new(
       ms,
-      *meta.left_deg_per_s.peek(),
-      *meta.right_deg_per_s.peek(),
+      *meta.left_m_per_s.peek(),
+      *meta.right_m_per_s.peek(),
       *meta.imu_deg_per_s.peek(),
     ));
     println!("Logged!")
@@ -145,7 +166,9 @@ pub fn RecordingPanel(#[props(default)] class: String) -> Element {
             }
             button {
               class: "aspect-square cursor-pointer",
-              onclick: move |_| {},
+              onclick: move |_| {
+                write_data("output.csv", entries());
+              },
               SaveAll { size: 20, stroke_width: 2 }
             }
           }
