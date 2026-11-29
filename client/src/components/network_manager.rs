@@ -289,7 +289,7 @@ fn deserialize_message_payload(metadata: &mut BoardMetadata, payload: &str) {
  *
  * 15 - Right deg/s
  *
- * 16 - IMU deg/s
+ * 16 - IMU rad/s
  */
 fn deserialize_metadata(metadata: &mut BoardMetadata, text: &str) {
   match text.strip_prefix("meta;") {
@@ -311,7 +311,7 @@ fn deserialize_metadata(metadata: &mut BoardMetadata, text: &str) {
         13 => metadata.right_m.set(pfield!(v)),
         14 => metadata.left_m_per_s.set(pfield!(v)),
         15 => metadata.right_m_per_s.set(pfield!(v)),
-        16 => metadata.imu_deg_per_s.set(pfield!(v)),
+        16 => metadata.imu_rad_per_s.set(pfield!(v)),
         _ => {}
       });
     }

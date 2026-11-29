@@ -259,7 +259,7 @@ namespace SocketHandler {
         right_enc != nullptr ? right_enc->read_rotations() * ChassisConstants::DIST_PER_SPROCKET_REV_M : 0.0f,
         left_enc != nullptr ? left_enc->read_rotations_per_sec() * ChassisConstants::DIST_PER_SPROCKET_REV_M : 0.0f,
         right_enc != nullptr ? right_enc->read_rotations_per_sec() * ChassisConstants::DIST_PER_SPROCKET_REV_M : 0.0f,
-        SensorRegistry::imu_is_registered() ? Sensor::IMU::get_yaw_rad_per_s() * 180.0f / PI : 0.0f
+        SensorRegistry::imu_is_registered() ? Sensor::IMU::get_yaw_rad_per_s() : 0.0f
       );
 
       send_message(body);

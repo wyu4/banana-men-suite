@@ -92,7 +92,7 @@ pub fn RecordingPanel(#[props(default)] class: String) -> Element {
       ms,
       *meta.left_m_per_s.peek(),
       *meta.right_m_per_s.peek(),
-      *meta.imu_deg_per_s.peek(),
+      *meta.imu_rad_per_s.peek(),
       *meta.voltage.peek(),
     ));
     println!("Logged!")

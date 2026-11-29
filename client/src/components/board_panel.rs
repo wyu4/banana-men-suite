@@ -79,10 +79,10 @@ pub fn BoardPanel(#[props(default)] class: String) -> Element {
         }
         div {
           class: "flex flex-row justify-between items-center self-stretch gap-1.25",
-          TableEntry {label: "Left/Right deg/s", text: "{metadata.left_m_per_s}m/s"}
+          TableEntry {label: "Left/Right m/s", text: "{metadata.left_m_per_s}m/s"}
           TableEntry {label: "", text: "{metadata.right_m_per_s}m/s"}
         }
-        TableEntry {label: "IMU deg/s", text: "{metadata.imu_deg_per_s}°/s"}
+        TableEntry {label: "IMU rad/s", text: "{metadata.imu_rad_per_s} rad/s"}
         Battery {voltage: voltage, maxvoltage: max_voltage}
       }
     }

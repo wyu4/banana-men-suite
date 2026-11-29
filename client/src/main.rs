@@ -107,7 +107,7 @@ struct BoardMetadata {
   right_m: Signal<f32>,
   left_m_per_s: Signal<f32>,
   right_m_per_s: Signal<f32>,
-  imu_deg_per_s: Signal<f32>,
+  imu_rad_per_s: Signal<f32>,
 }
 
 impl BoardMetadata {
@@ -132,7 +132,7 @@ impl BoardMetadata {
       right_m: Signal::new(0_f32),
       left_m_per_s: Signal::new(0_f32),
       right_m_per_s: Signal::new(0_f32),
-      imu_deg_per_s: Signal::new(0_f32),
+      imu_rad_per_s: Signal::new(0_f32),
     }
   }
 }
