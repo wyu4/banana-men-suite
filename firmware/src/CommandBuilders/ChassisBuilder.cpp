@@ -304,19 +304,19 @@ Command* ChassisBuilder::build_disabled() {
 }
 
 Command* auto_cmd = new SequentialCommandGroup("Chassis/Auto", {
-  AutoBuilder::build_move_m(2.83 + 0.45),
+  AutoBuilder::build_move_m(3.28),
   AutoBuilder::build_turn_to_deg(-90, false),
   AutoBuilder::build_move_m(1.97),
   AutoBuilder::build_turn_to_deg(0, false),
-  AutoBuilder::build_move_m(5.5 + 0.45 + 0.45),
+  AutoBuilder::build_move_m(6.4),
   AutoBuilder::build_turn_to_deg(90, false),
   AutoBuilder::build_move_m(1.72),
   AutoBuilder::build_turn_to_deg(0, false),
-  AutoBuilder::build_move_m(0.79 + 0.45 + 0.45),
+  AutoBuilder::build_move_m(1.69),
   AutoBuilder::build_turn_to_deg(-90, false),
-  AutoBuilder::build_move_m(3.57 + 0.45),
+  AutoBuilder::build_move_m(2.67),
   AutoBuilder::build_turn_to_deg(-180, false),
-  AutoBuilder::build_move_m(6.14 - 0.45 - 0.45),
+  AutoBuilder::build_move_m(6),
   disable_cmd
   }, false
 );

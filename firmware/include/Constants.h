@@ -109,8 +109,8 @@ namespace Constants
     constexpr double PIDF_LEFT_DEG_S[] = { 0.0015, 0.0005, 0, 0.00077, 50 };
     constexpr double PIDF_RIGHT_DEG_S[] = { 0.0015, 0.0005, 0, 0.00077, 50 };
     // constexpr double PID_VELOCITY_TOLERANCE = 0;
-    constexpr double PIDF_HEADING_RAD[] = { 1.23, 1.5, 0.0123, 0, 0.5 };
-    constexpr double PIDF_HEADING_TOLERANCE = 3 * DEG_TO_RAD;
+    constexpr double PIDF_HEADING_RAD[] = { 1.21, 1.5, 0.02, 0, 0.5 };
+    constexpr double PIDF_HEADING_TOLERANCE = 5 * DEG_TO_RAD;
 
     namespace HeadingFilterConstants
     {
